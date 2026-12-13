@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
@@ -95,7 +95,10 @@ test('VSIX ignore rules exclude development content but keep runtime and plugin 
 
 test('VSCE selects runtime and plugin files but excludes development and raw upstream content', () => {
   const cliPath = path.join(root, 'node_modules', '@vscode', 'vsce', 'vsce');
-  const listing = execFileSync(process.execPath, [cliPath, 'ls'], { cwd: root, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [cliPath, 'ls'], { cwd: root, encoding: 'utf8' });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, `vsce ls failed\n${result.stdout}\n${result.stderr}`);
+  const listing = result.stdout;
   const files = new Set(listing.split(/\r?\n/).map((line) => line.trim()).filter(Boolean));
 
   assert.ok(![...files].some((file) => file.startsWith('.playwright-mcp/')), 'browser previews must not be packaged');
