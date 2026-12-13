@@ -10,3 +10,12 @@ test('declares the Ponytail extension and test scripts', () => {
   assert.equal(typeof manifest.scripts.compile, 'string');
   assert.equal(typeof manifest.scripts.test, 'string');
 });
+
+test('VS Code types are pinned to an API supported by the minimum editor', () => {
+  const types = manifest.devDependencies['@types/vscode'];
+  assert.match(types, /^\d+\.\d+\.\d+$/, 'Pin @types/vscode exactly to prevent npm from installing newer APIs');
+  const [major, minor] = types.split('.').map(Number);
+  const [engineMajor, engineMinor] = manifest.engines.vscode.slice(1).split('.').map(Number);
+  assert.ok(major === engineMajor && minor <= engineMinor,
+    `@types/vscode ${types} must be compatible with engines.vscode ${manifest.engines.vscode}`);
+});

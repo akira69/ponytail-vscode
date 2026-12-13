@@ -382,3 +382,44 @@ test('updater validates without write credentials and proposes only allow-listed
   assert.match(proposal, /close and reopen/);
   assert.doesNotMatch(validation + proposal, /gh pr merge|vsce publish|gh release/);
 });
+
+test('failure reporting isolates issue access and refreshes an existing report', { skip: process.platform !== 'linux' }, () => {
+  const workflow = require('yaml').parse(fs.readFileSync(path.join(root, '.github/workflows/upstream-update.yml'), 'utf8'));
+  const report = workflow.jobs['report-failure'];
+  assert.deepEqual(report.needs, ['update', 'propose']);
+  assert.equal(report.if, "failure() && (needs.update.result == 'failure' || needs.propose.result == 'failure')");
+  assert.deepEqual(report.permissions, { actions: 'read', issues: 'write' });
+  assert.equal(report.steps.length, 1);
+  const mock = `
+    gh() {
+      case "$*" in
+        *"/jobs --jq "*) printf '%s' "$JOBS" | jq -r "$4" ;;
+        *"issues?state=open&creator=github-actions%5Bbot%5D"*) printf '%s' "$ISSUES" | jq -r "$5" ;;
+        *"--method "*) echo "$*" ;;
+        *) exit 1 ;;
+      esac
+    }
+  `;
+  function simulate(job, step, tag, issues) {
+    const result = spawnSync('bash', ['-c', mock + report.steps[0].run], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH, GITHUB_REPOSITORY: 'owner/repo', GITHUB_SERVER_URL: 'https://github.com',
+        GITHUB_RUN_ID: '42', GITHUB_RUN_ATTEMPT: '2', TAG: tag, FAILED_JOB: job,
+        JOBS: JSON.stringify({ jobs: [{ name: job, steps: [{ name: step, conclusion: 'failure' }] }] }),
+        ISSUES: JSON.stringify(issues),
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  }
+  const created = simulate('update', 'Test', 'v5.4.0', []);
+  assert.match(created, /POST repos\/owner\/repo\/issues .*Upstream update failed/);
+  assert.match(created, /v5\.4\.0.*Test.*engines\.vscode.*runs\/42\/attempts\/2/s);
+  const updated = simulate('propose', 'Open review pull request', 'v5.4.0', [
+    { number: 2, title: 'Upstream update failed', pull_request: {} },
+    { number: 3, title: 'Upstream update failed' },
+  ]);
+  assert.match(updated, /PATCH repos\/owner\/repo\/issues\/3 .*draft pull requests/s);
+  assert.match(simulate('update', 'Resolve upstream release', '', []), /unresolved.*release tag/s);
+});

@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # VSCE rejects API types newer than the minimum editor in engines.vscode.
+    ignore:
+      - dependency-name: "@types/vscode"
+        versions: [">=1.143.0"]
     groups:
       development:
         patterns: ['*']

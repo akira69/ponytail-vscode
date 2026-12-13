@@ -31,12 +31,13 @@ jobs:
           set -euo pipefail
           tag="$(gh api repos/DietrichGebert/ponytail/releases/latest --jq .tag_name)"
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
           source="$RUNNER_TEMP/ponytail-upstream"
           git clone --filter=blob:none --no-checkout https://github.com/DietrichGebert/ponytail.git "$source"
           git -C "$source" fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
           commit="$(git -C "$source" rev-parse "$tag^{commit}")"
           git -C "$source" checkout --detach "$commit"
-          printf 'tag=%s\ncommit=%s\nsource=%s\n' "$tag" "$commit" "$source" >> "$GITHUB_OUTPUT"
+          printf 'commit=%s\nsource=%s\n' "$commit" "$source" >> "$GITHUB_OUTPUT"
           printf 'base=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Import allow-listed upstream assets
         env:
@@ -135,3 +136,47 @@ jobs:
           body="Updates the pinned Ponytail assets. Validation ran in the update workflow before this PR was opened. A pull request created with GITHUB_TOKEN does not trigger pull_request or push workflows, so close and reopen this PR to run CI. A maintainer must review before merge or release."
           printf '%s\n' "$body" > "$RUNNER_TEMP/upstream-pr-body.md"
           gh pr create --draft --base "$BASE" --head "$branch" --title "chore: update Ponytail assets to $TAG" --body-file "$RUNNER_TEMP/upstream-pr-body.md"
+
+  report-failure:
+    needs: [update, propose]
+    if: failure() && (needs.update.result == 'failure' || needs.propose.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Create or refresh the upstream failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.update.outputs.tag }}
+          FAILED_JOB: ${{ needs.update.result == 'failure' && 'update' || 'propose' }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          attempt="actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/$attempt"
+          title="Upstream update failed"
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then TAG="unresolved"; fi
+
+          # Only use workflow step names. Logs may contain sensitive or untrusted text.
+          step="$(gh api "$repo/$attempt/jobs" --jq ".jobs[] | select(.name == \"$FAILED_JOB\") | .steps[]? | select(.conclusion == \"failure\") | .name" | head -n 1)" || step=""
+          case "$step" in
+            "Resolve upstream release") advice="Check the latest release tag and access to the upstream repository." ;;
+            "Import allow-listed upstream assets"|"Check upstream pin") advice="Compare upstream.json with the tagged files and review renamed or missing assets." ;;
+            "Prepare skills"|"Generate instructions"|"Check plugin") advice="Compare the changed skills and hooks with the VS Code adaptations before regenerating them." ;;
+            "Install dependencies"|"Lint and audit") advice="Review npm, lint and audit output. Check the lockfile and fix any blocking advisories." ;;
+            "Test"|"Package") advice="Reproduce with npm ci, npm test and npm run package. For VSCE errors, compare @types/vscode with engines.vscode." ;;
+            *) if [[ "$FAILED_JOB" == propose ]]; then
+                 advice="Check the patch artifact, existing update branch and Actions permissions for draft pull requests."
+               else
+                 advice="Check runner setup and the first error in the linked attempt. Retry transient failures."
+               fi ;;
+          esac
+          body="$(printf 'Latest failed release: **%s**\n\nFailed job: **%s** · Step: **%s**\n\n%s\n\n[View failed attempt](%s)' "$TAG" "$FAILED_JOB" "${step:-unavailable}" "$advice" "$url")"
+          issue="$(gh api --paginate "$repo/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq '.[] | select(.pull_request == null and .title == "Upstream update failed") | .number')"
+          if [[ -n "$issue" ]]; then
+            gh api --silent --method PATCH "$repo/issues/${issue%%$'\n'*}" -f body="$body"
+          else
+            gh api --silent --method POST "$repo/issues" -f title="$title" -f body="$body"
+          fi

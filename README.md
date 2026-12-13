@@ -74,6 +74,8 @@ This integration does not include upstream's Claude Code band, cost dashboard, o
 
 A daily workflow checks upstream releases and proposes tested updates for maintainer review. Installed copies receive those changes only after a new extension version is published; enable VS Code extension auto-update if desired. Sideloaded VSIX packages and the optional Agent Plugin have separate update paths.
 
+If the updater fails, GitHub Actions opens an **Upstream update failed** issue with the release (when known), failed step, troubleshooting advice, and a link to the run. Repeated failures refresh the open issue. Close it after verifying a successful retry.
+
 - **Original Ponytail:** [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail).
 - **Integration issues:** [akira69/ponytail-vscode/issues](https://github.com/akira69/ponytail-vscode/issues).
 - **Release notes:** [CHANGELOG](CHANGELOG.md).
