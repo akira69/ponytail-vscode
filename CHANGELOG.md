@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- Restore VSIX packaging with VS Code 1.142-compatible API types and prevent incompatible dependency updates.
+- Report failed upstream updates in a single GitHub issue with troubleshooting steps.
+- Update development and packaging tools. The bundled Ponytail guidance remains at v5.3.3.
+
 ## 0.1.4
 
 - Move the six extension skills out of the Agent Plugin discovery folder to prevent duplicate Copilot skills when both packages are installed.
