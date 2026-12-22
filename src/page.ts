@@ -35,12 +35,21 @@ const icons = {
 };
 export const titles = { gain: 'Gain', debt: 'Debt', board: 'Sessions' };
 
+function icon(path: string) {
+  return `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+function action(id: string, label: string, path: string) {
+  return `<button class="nav-item" id="${id}">${icon(path)}${label}</button>`;
+}
+
 // Adapt only the pinned template. Insert the user data afterwards so labels cannot mutate it.
 function copilotBoard(report: Dashboard['board'], embedded: boolean) {
-  const source = boardHtml([], 0);
+  const source = boardHtml([], report.now);
+  const emptyData = JSON.stringify({ now: report.now, tasks: [] });
   if (!source.includes("return n === null ? 'Unknown' : '$'") ||
       !source.includes('var names = Array.from') || !source.includes('  render()\n})()') ||
-      !source.includes('id="board-data">{"now":0,"tasks":[]}')) {
+      !source.includes('id="board-data">' + emptyData)) {
     throw new Error('The upstream session template changed. Review the Copilot adapter.');
   }
   const live = embedded ? `
@@ -76,7 +85,7 @@ function copilotBoard(report: Dashboard['board'], embedded: boolean) {
     .replace('Turns</th>', 'Calls</th>')
     .replace('No sessions yet. The band records a session after its first turn.', 'Waiting for completed Copilot chat calls with token usage.')
     .replace('  render()\n})()', () => '  ' + note + '\n})()')
-    .replace('{"now":0,"tasks":[]}', () => JSON.stringify(report).replace(/</g, '\\u003c'));
+    .replace(emptyData, () => JSON.stringify(report).replace(/</g, '\\u003c'));
 }
 
 export function reportHtml(root: string, report: Report | Dashboard, embedded: boolean, canCombine = false) {
@@ -97,17 +106,17 @@ export function reportHtml(root: string, report: Report | Dashboard, embedded: b
   const current = combined ? 'gain' : report.kind;
   const nav = (Object.keys(titles) as Report['kind'][]).map(kind => {
     if (!embedded && !combined && current !== kind) return '';
-    const label = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[kind]}"/></svg>${titles[kind]}`;
+    const label = icon(icons[kind]) + titles[kind];
     if (!embedded && !combined) return `<span class="nav-item on">${label}</span>`;
     return `<button data-view="${kind}" ${current === kind ? 'aria-current="page" class="nav-item on"' : 'class="nav-item"'}>${label}</button>`;
   }).join('');
   const sidebar = `<div class="brand"><img width="56" height="56" alt="" src="data:image/png;base64,${logo}">Ponytail</div>
     <div class="side-label pt-label">${embedded || combined ? 'Reports' : 'Offline report'}</div><nav aria-label="Reports" class="pt-nav">${nav}</nav>
     ${embedded ? `<div class="pt-actions">
-      ${current === 'debt' ? '<button class="btn" id="refresh">Refresh</button>' : ''}
-      ${current === 'board' ? '<button class="btn" id="choose">Change usage file</button>' : ''}
-      <button class="btn" id="export">Export HTML</button>
-      ${canCombine ? '<button class="btn" id="dashboard">Export dashboard</button>' : ''}</div>` : ''}`;
+      ${current === 'debt' ? action('refresh', 'Refresh', 'M20 4v6h-6M20 10a8 8 0 1 0-.7 6') : ''}
+      ${current === 'board' ? action('choose', 'Change usage file', 'M3 18V5h6l2 2h9v4M3 19h15l4-8H7z') : ''}
+      ${action('export', 'Export HTML', 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')}
+      ${canCombine ? action('dashboard', 'Export dashboard', 'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5') : ''}</div>` : ''}`;
   const css = `<style nonce="${nonce}">${read('media/reports.css')}</style>`;
   const script = `<script nonce="${nonce}">${read('media/reports.js')}</script>`;
   const gain = () => benchmark(read('vscode/skills/ponytail-gain/SKILL.md'));

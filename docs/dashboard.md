@@ -1,6 +1,6 @@
 # Ponytail dashboard
 
-These screenshots show the exported 0.2.2 dashboard in a browser. Gain uses the published Ponytail benchmark. Debt and Sessions use example data. The token and credit totals come from three synthetic Copilot chat calls.
+These screenshots show Ponytail 0.2.2 in VS Code and its exported HTML in a browser. Gain uses the published Ponytail benchmark. Debt and Sessions use example data. The token and credit totals come from three synthetic Copilot chat calls.
 
 [Gain](#gain) · [Debt](#debt) · [Sessions](#sessions) · [Desktop](#desktop)
 
@@ -13,6 +13,12 @@ Click the status bar button to choose a mode or open a report.
 ![Ponytail menu with Ultra selected](dashboard/picker.png)
 
 [See the menu in the full VS Code window](dashboard/menu.png)
+
+The export actions sit below the reports in the sidebar. **Export HTML** saves the current report. **Export dashboard** appears after you open both Debt and Sessions.
+
+![VS Code dark theme with compact export actions](dashboard/vscode-dark.png)
+
+![VS Code light theme with compact export actions](dashboard/vscode-light.png)
 
 ## Gain
 

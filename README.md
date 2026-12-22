@@ -23,7 +23,7 @@ No separate Ponytail API key or service is required. Copilot has its own access 
 
 ## Open a report
 
-Click the Ponytail status icon and choose a report. Your mode stays selected, even when Ponytail is Off. Use the sidebar to move between reports. In narrow windows, the same controls appear across the top. [Preview the dashboard](https://github.com/akira69/ponytail-vscode/blob/v0.2.1/docs/dashboard.md).
+Click the Ponytail status icon and choose a report. Your mode stays selected, even when Ponytail is Off. Use the sidebar to move between reports. In narrow windows, the same controls appear across the top. [Preview the dashboard](https://github.com/akira69/ponytail-vscode/blob/v0.2.2/docs/dashboard.md).
 
 | Report | What you can do |
 |---|---|

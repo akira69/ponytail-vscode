@@ -97,8 +97,9 @@ test('all editor reports share one sidebar and only offer a combined export when
     assert.equal(html.match(/<aside class="side">/g)?.length, 1);
     assert.equal(html.match(/data-view="/g)?.length, 3);
     assert.ok(html.includes('data-view="' + report.kind + '" aria-current="page"'));
+    assert.match(html, /<button class="nav-item" id="export"><svg[^>]*aria-hidden="true".*<\/svg>Export HTML<\/button>/);
     assert.ok(!html.includes('id="dashboard"'));
-    assert.ok(reportHtml(root, report, true, true).includes('id="dashboard"'));
+    assert.match(reportHtml(root, report, true, true), /<button class="nav-item" id="dashboard">.*Export dashboard<\/button>/);
     assert.equal(html.includes('id="projects"'), report.kind === 'board');
   }
 });
@@ -158,7 +159,7 @@ test('Copilot handles incomplete appends, missing counters, unrelated events and
 
 test('Sessions uses the pinned renderer with Copilot labels and a static offline snapshot', () => {
   const usage = copilotUsage(JSON.stringify(call('a',{'gen_ai.input.messages':'private input'})));
-  const data = {kind:'board', ...usage, now:Date.now()};
+  const data = {kind:'board', ...usage, now:new Date(2026, 11, 22, 12).getTime()};
   for (const embedded of [false,true]) {
     const html = reportHtml(root,data,embedded);
     for (const text of ['id="board-data"','id="share"','id="stream"','Known AI credits','VS Code Copilot','All models']) {
@@ -166,6 +167,7 @@ test('Sessions uses the pinned renderer with Copilot labels and a static offline
     }
     assert.equal(html.includes('Change usage file'),embedded);
     assert.equal(html.includes('Auto-refresh'),embedded);
+    assert.match(html, /Local board<br>2026-12-22/);
     assert.ok(!html.includes('private input') && !html.includes('Claude Code') && !html.includes('Known cost'));
     assert.match(html,/\bCredits<\/th>/);
   }
