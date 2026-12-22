@@ -2,6 +2,10 @@
 
 ## 0.2.3
 
+[GitHub release and VSIX](https://github.com/akira69/ponytail-vscode/releases/tag/v0.2.3) · [90-day HTML demo with synthetic data](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.3/ponytail-dashboard-90-days.html)
+
+Built with Ponytail 5.4.0. Re-export saved dashboards to apply the calendar fixes. If you use the optional Agent Plugin, update it separately for the workspace mode fix.
+
 - Sessions uses the viewer's calendar across time zones and daylight saving changes. Nested agents follow their nearest conversation.
 - Show empty and no-match messages, load 100 rows at a time and skip redraws for unrelated telemetry. Search and exports still cover every row.
 - Preserve Off and other workspace choices across trailing path separators. Debt follows Git's case matching.
