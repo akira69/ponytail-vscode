@@ -23,7 +23,7 @@ No separate Ponytail API key or service is required. Copilot has its own access 
 
 ## Open a report
 
-Click the Ponytail status icon and choose a report. Your mode stays selected, even when Ponytail is Off. Use the sidebar to move between reports. In narrow windows, the same controls appear across the top. [Preview the dashboard](https://github.com/akira69/ponytail-vscode/blob/v0.2.2/docs/dashboard.md).
+Click the Ponytail status icon and choose a report. Your mode stays selected, even when Ponytail is Off. Use the sidebar to move between reports. In narrow windows, the same controls appear across the top. [Preview the dashboard](https://github.com/akira69/ponytail-vscode/blob/v0.2.3/docs/dashboard.md).
 
 | Report | What you can do |
 |---|---|
@@ -47,7 +47,7 @@ Gain and Debt work without telemetry. Sessions requires a local Copilot file. Se
 2. Start a new Copilot conversation. Once VS Code has written the file, click **Ponytail → Sessions** and select it. The extension leaves your settings alone. It checks for changes every three seconds while the report panel is open. Use **Change usage file** to switch files. Closing the panel forgets the selection.
 3. Use a file of at most 32 MiB and 10,000 sessions. Rotate large files. The dashboard shows the latest successful snapshot if a read fails. A partially written record can appear as skipped until VS Code finishes it.
 
-Sessions counts completed `chat` spans with both input and output tokens. Repeated trace and span IDs count once. Records are grouped by conversation when available, otherwise by trace, and assigned to the first call's day. Model time adds call durations, including overlapping calls. Known AI credits count sessions where every call supplied `github.copilot.nano_aiu`. Missing data can make totals incomplete. These figures do not determine your bill.
+Sessions counts completed `chat` spans with both input and output tokens. Repeated trace and span IDs count once. Records are grouped by conversation when available, otherwise by trace, and assigned to the first call's day in the viewer's time zone. Sessions follows the nearest parent conversation when agents share a trace. The table shows 100 rows at a time. Search and totals include all matching sessions. Model time adds call durations, including overlapping calls. Known AI credits count sessions where every call supplied `github.copilot.nano_aiu`. Missing data can make totals incomplete. These figures do not determine your bill.
 
 In a Remote SSH window, select the file on the machine where the Copilot runtime writes it. Ponytail uses the VS Code filesystem for the selected URI. It does not copy telemetry between machines or combine separate files.
 
@@ -100,8 +100,6 @@ You can install both. The plugin does not add duplicate agents. Install the [Git
 When upgrading from an older release, update both the extension and Agent Plugin to remove previously discovered duplicate skills. If you do not use automatic subagent guidance, uninstall the optional plugin.
 
 That optional hook requires Node.js on PATH and plugin hooks enabled in a supported, trusted Copilot environment; organization policy may restrict it. The built-in `general-purpose` subagent does not emit the start hook, so the parent must pass the guidance explicitly. The prepared prompts include that reminder.
-
-The Claude Code Band recorder and Claude-specific control commands remain exclusive to Claude Code. VS Code can display the Board from saved ledgers.
 
 ## Updates, support, and attribution
 

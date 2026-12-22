@@ -1,4 +1,6 @@
 import type { Dirent } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import ignore from 'ignore';
@@ -30,6 +32,10 @@ function markers(file: string, text: string, ledger: Ledger) {
 // Walk saved files without following links. A nested ignore file can unignore a parent pattern.
 export async function scanDebt(root: string, cancelled: () => boolean): Promise<Ledger> {
   const ledger: Ledger = { rows: [], scanned: 0, skipped: 0, truncated: false };
+  const ignorecase = await promisify(execFile)('git', ['config', '--bool', '--get', 'core.ignoreCase'],
+    { cwd: root, windowsHide: true, timeout: 3000 })
+    .then(({ stdout }) => stdout.trim() === 'true',
+      () => process.platform === 'win32' || process.platform === 'darwin');
   const rules: Array<{ prefix: string; matcher: ReturnType<typeof ignore> }> = [];
   async function walk(prefix: string): Promise<void> {
     let entries: Dirent[];
@@ -39,7 +45,7 @@ export async function scanDebt(root: string, cancelled: () => boolean): Promise<
       if (entries.some(entry => entry.name === '.gitignore' && entry.isFile())) {
         const file = path.join(root, prefix, '.gitignore');
         if ((await fs.stat(file)).size > maxBytes) throw new Error('Cannot scan with an oversized .gitignore');
-        rules.push({ prefix, matcher: ignore().add(await fs.readFile(file, 'utf8')) });
+        rules.push({ prefix, matcher: ignore({ignorecase}).add(await fs.readFile(file, 'utf8')) });
       }
     } catch (error) {
       // Never descend without the directory's ignore rules. A failed root is not an empty workspace.

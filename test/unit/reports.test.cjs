@@ -3,15 +3,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
-const { buildSync } = require('esbuild');
+const bundled = require('../bundled.cjs');
 const root = path.resolve(__dirname, '../..');
 
-function bundled(entry, load = require) {
-  const { outputFiles } = buildSync({ entryPoints: [entry], external: ['vscode'], write: false, bundle: true, platform: 'node', format: 'cjs' });
-  const result = { exports: {} };
-  require('node:vm').runInThisContext('(function(module, require){' + outputFiles[0].text + '\n})')(result, load);
-  return result.exports;
-}
 const { scanDebt } = bundled('src/debt.ts');
 const { reportHtml, benchmark } = bundled('src/page.ts');
 const { copilotUsage } = bundled('src/copilot.ts');
@@ -43,6 +37,20 @@ test('debt honors nested ignores, negation, comments, line numbers and binary ex
   ]);
   assert.equal(result.scanned, 2);
   assert.equal((await scanDebt(dir, () => true)).scanned, 0);
+});
+
+test('Debt follows Git case matching in either direction', async t => {
+  const dir = fixture(t);
+  const git = (...args) => require('node:child_process').execFileSync('git', ['-C',dir,...args]);
+  git('init','-q');
+  fs.mkdirSync(path.join(dir,'Build'));
+  fs.writeFileSync(path.join(dir,'Build','main.py'), '# shortcut: locally');
+  fs.writeFileSync(path.join(dir,'.gitignore'), 'build/\n');
+  for (const ignoreCase of [false,true]) {
+    git('config','core.ignoreCase',String(ignoreCase));
+    const result = await scanDebt(dir, () => false);
+    assert.equal(result.rows.length, ignoreCase ? 0 : 1);
+  }
 });
 
 test('debt bounds large scans and marks partial results', async t => {
@@ -146,6 +154,28 @@ test('Copilot counts unique chat calls, using parent spans only to group convers
   assert.doesNotMatch(JSON.stringify(result),/private|trace/);
 });
 
+test('nested conversations use the nearest parent regardless of completion order', () => {
+  const invoke = (id,conversation) => call(id,{'gen_ai.operation.name':'invoke_agent','gen_ai.conversation.id':conversation});
+  const records = [
+    {...call('a',{'github.copilot.nano_aiu':1000000000}),parentSpanId:'root'},
+    {...call('b'),parentSpanId:'tool'},
+    {traceId:'trace',spanId:'tool',parentSpanContext:{spanId:'child'}},
+    {...invoke('child','second'),parentSpanId:'root'},invoke('root','first'),
+  ];
+  for (const order of [records, records.toReversed()]) {
+    const {tasks} = copilotUsage(order.map(x=>JSON.stringify(x)).join('\n'));
+    assert.deepEqual(tasks.map(t=>[t.turns,t.tokens,t.cost]).sort((a,b)=>b[2]-a[2]), [[1,120,1],[1,120,null]]);
+  }
+});
+
+test('incomplete or cyclic ancestry uses only an unambiguous trace fallback', () => {
+  const records = [call('a',{'gen_ai.conversation.id':'one'}),{...call('b'),parentSpanId:'b'}];
+  const parse = () => copilotUsage(records.map(x=>JSON.stringify(x)).join('\n')).tasks;
+  assert.equal(parse()[0].turns,2);
+  records.push(call('c',{'gen_ai.conversation.id':'two'}));
+  assert.equal(parse().length,3);
+});
+
 test('Copilot handles incomplete appends, missing counters, unrelated events and missing credits', () => {
   const valid = call('a');
   const invalid = call('b', {'gen_ai.usage.output_tokens': -1});
@@ -198,7 +228,7 @@ test('Sessions polls the selected remote URI and ignores late replies after clos
           assert.equal(file,uri);
           reads++;
           if (version === 3) await new Promise(resolve=>{finish=resolve;});
-          return Buffer.from(JSON.stringify(call('a',{'gen_ai.usage.input_tokens':version * 100})));
+          return Buffer.from(JSON.stringify(call('a',{'gen_ai.usage.input_tokens':Math.floor(version) * 100})));
         },
       },
     },
@@ -216,7 +246,10 @@ test('Sessions polls the selected remote URI and ignores late replies after clos
   version++;
   await tick();
   assert.equal(messages[1].tasks[0].tokens,220);
-  version++;
+  version = 2.5;
+  await tick();
+  assert.equal(messages.length,2);
+  version = 3;
   const pending = tick();
   await new Promise(resolve=>setImmediate(resolve));
   close();

@@ -43,6 +43,9 @@ test('help describes persistent VS Code controls without Claude-only update comm
   const help = read('vscode/skills/ponytail-help/SKILL.md');
   assert.match(help, /Ponytail: Set Mode/);
   assert.match(help, /Install from VSIX/);
+  assert.match(help, /Sessions.*Copilot.*JSONL/);
+  assert.match(help, /Export dashboard/);
+  assert.doesNotMatch(help, /Claude Board|Band CSV/);
   assert.doesNotMatch(help, /\/plugin|\/reload-plugins|\/ponytail off|\/ponytail band/);
 });
 
