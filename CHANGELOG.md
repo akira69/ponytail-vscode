@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4
+
+- Preview the status menu and dashboard in [VS Code and browser screenshots](https://github.com/akira69/ponytail-vscode/blob/v0.2.4/docs/dashboard.md).
+- Try the [90-day offline demo](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.4/ponytail-dashboard-90-days.html) with 525 synthetic sessions, four fictional models and 64 marked shortcuts.
+- Clarify installation, Copilot telemetry setup, report totals and what HTML exports include. Extension and plugin behavior is unchanged from 0.2.3.
+
 ## 0.2.3
 
 [GitHub release and VSIX](https://github.com/akira69/ponytail-vscode/releases/tag/v0.2.3) · [90-day HTML demo with synthetic data](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.3/ponytail-dashboard-90-days.html)
