@@ -2,8 +2,8 @@
   "name": "ponytail-dietrichgebert-sync",
   "displayName": "Ponytail Copilot Sync",
   "publisher": "Finch13",
-  "version": "0.2.1",
-  "description": "Ponytail guidance for GitHub Copilot with persistent modes, interactive Gain, Debt and Sessions reports, and offline HTML export.",
+  "version": "0.2.2",
+  "description": "Ponytail for GitHub Copilot with guidance modes, Gain, Debt, automatically refreshed Copilot Sessions and offline HTML export.",
   "homepage": "https://github.com/akira69/ponytail-vscode#readme",
   "repository": {
     "type": "git",
@@ -75,7 +75,7 @@
       },
       {
         "command": "ponytail.board",
-        "title": "Open Sessions from CSV\u2026",
+        "title": "Open Copilot Sessions\u2026",
         "category": "Ponytail"
       }
     ],

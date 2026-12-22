@@ -57,7 +57,7 @@ export function activate(context: vscode.ExtensionContext): void {
         { label: 'Reports', kind: vscode.QuickPickItemKind.Separator },
         { label: '$(graph) Gain', description: 'Published benchmark', command: 'ponytail.gain' },
         { label: '$(list-tree) Debt', description: 'Workspace shortcuts', command: 'ponytail.debt' },
-        { label: '$(dashboard) Sessions…', description: 'Select Claude Code Band CSV files', command: 'ponytail.board' },
+        { label: '$(dashboard) Sessions…', description: 'VS Code Copilot usage · JSONL', command: 'ponytail.board' },
       ];
       const selected = await vscode.window.showQuickPick(items, { placeHolder: 'Ponytail · Choose a mode or report' });
       if (selected?.command) await vscode.commands.executeCommand(selected.command);

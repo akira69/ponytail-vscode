@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 (unreleased)
+
+- Sessions now reads a local VS Code Copilot OpenTelemetry JSONL file and refreshes as calls finish. This replaces the earlier CSV import. Credits are shown only when reported.
+
 ## 0.2.1
 
 - Switch between Gain, Debt and Sessions from one sidebar with the high-resolution Ponytail icon. Narrow windows show the controls at the top.
