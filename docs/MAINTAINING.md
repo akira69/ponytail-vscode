@@ -16,9 +16,9 @@ The updater checks the latest upstream release daily at 10:17 UTC and can also b
 
 Validation runs with read-only repository permissions. A separate clean job applies only the imported paths and opens the PR with write permissions; it does not execute the imported code. Existing open PRs are reused, and an interrupted push can be retried without force-pushing. Review and merge remain manual. Bot-created PRs using `GITHUB_TOKEN` do not trigger ordinary CI: close and reopen the PR as a maintainer before merging. Enable **Settings > Actions > General > Allow GitHub Actions to create and approve pull requests** for this repository; the workflow creates draft PRs and never approves them.
 
-Dependabot proposes npm and GitHub Actions updates weekly. CI runs on Windows and Linux and checks lint, dependency advisories, upstream hashes, plugin structure, unit tests, and Linux extension-host tests. A failed import or test leaves the installed extension unchanged and needs maintainer attention. Check Actions failures and keep notifications enabled; GitHub can disable schedules in inactive public repositories after 60 days.
+Dependabot proposes npm and GitHub Actions updates weekly. Windows and Linux CI check lint, dependency advisories, upstream hashes, plugin structure, generated files and unit tests. Linux also runs the VS Code extension host and renders the dashboards in Chrome before packaging the tested build.
 
-This keeps source updates proposed automatically, not installed extensions perpetually current. After reviewing an update, bump both integration versions, validate live Copilot behavior, then publish a Marketplace release. VS Code can update Marketplace installations when extension auto-update is enabled. Sideloaded VSIX users must install the newer VSIX; Agent Plugin updates remain separate.
+If the updater fails, GitHub Actions opens an **Upstream update failed** issue with the release, failed step and run link when available. Repeated failures update the open issue. Close it after a successful retry. A failed update leaves installed copies unchanged.
 
 ## Development
 
@@ -42,17 +42,26 @@ npm exec -- vsce ls
 
 ## Report integration
 
-`upstream/hooks/band/board.ts` and `logo.ts` stay pinned and unchanged. The upstream update workflow and checksum tests cover both. `src/copilot.ts` reduces JSONL chat spans to per-session totals and maps them onto the pinned Board task fields. For this adapter, project is the model, turns are calls, agent minutes are summed model-call durations and cost holds optional AI credits. `src/page.ts` adapts the static template before inserting data. When reviewing a new pin, verify the credit formatter, labels, live listener, CSP-compatible logo colors, standalone and combined HTML and share card.
+Keep `upstream/hooks/band/board.ts` and `logo.ts` unchanged between reviewed pin updates. The upstream update workflow and checksum tests cover both.
+
+- `src/copilot.ts` follows parent records to the closest conversation even when agents finish out of order. It passes absolute timestamps to the dashboard. The upstream task fields map project to model, turns to calls, agent minutes to summed model-call durations and cost to optional AI credits.
+- `src/reports.ts` checks the selected URI every three seconds. It rereads a changed file and skips a redraw when the sessions and skipped count are unchanged.
+- `src/page.ts` adapts the pinned template before inserting data. It builds calendar days in the viewer’s time zone and displays 100 table rows at a time. Search, totals and exports operate on the full dataset within their respective scopes.
+- `test/dashboard.test.cjs` checks the rendered report across both daylight saving changes, time zones, empty results, search, pagination and live refresh. When changing the pin, also check credit labels, the share card and both exports.
 
 For a manual smoke test, open a disposable folder with both shortcut formats. Switch between dark and light themes and check the status icon. Open each report with the mode set to Off. Select a Gain metric, filter Debt, open a source location, edit and refresh. Load a synthetic Copilot JSONL file. Append one chat span and confirm the selected period and metric survive automatic refresh. Verify that no prompt text or raw identifiers reach the exported session payload. Save each page and test its controls offline. Check narrow editor widths.
 
 ## Manual Release
 
-Marketplace publication requires ownership of publisher `Finch13` and release credentials. No publishing credential is needed by CI or the updater. Before release, review the pinned upstream diff, pass CI, and run live Copilot checks for the extension and plugin in a supported VS Code profile. Update the VSIX `package.json` version and Agent Plugin `plugin.json` version together. Publish the VSIX and distribute/update the Agent Plugin as separate artifacts; neither is published automatically by the updater workflow.
+1. Review the upstream diff. Keep the extension and Agent Plugin versions in sync in `package.json`, `package-lock.json` and `plugin.json`. Update the changelog, README download links and [dashboard gallery](dashboard.md). Use synthetic usage and Debt samples for public previews.
+2. Run the checks above and inspect the installed VSIX. Record which Copilot and Remote SSH scenarios ran. Distinguish tests using sample files from checks with a signed-in account.
+3. For a GitHub release, tag the tested merge commit. Attach the VSIX, a combined HTML demo and `SHA256SUMS`. Download the published assets to a fresh folder and run `sha256sum -c SHA256SUMS`. The expanded 0.2.3 demo has its own checksum. Run `sha256sum -c ponytail-dashboard-90-days.html.sha256` alongside the HTML file. Check the public links in a signed-out browser.
+4. Marketplace publication and the Agent Plugin have separate distribution paths. Verify live Copilot guidance and delegation in a supported profile before Marketplace publication. Publishing to the Marketplace requires access to publisher `Finch13`. CI and the upstream updater do not publish releases.
 
 ## Maintainers
 
 `upstream.json` is the authoritative upstream repository, release, commit, asset allow-list, and checksum record. Use the updater only to propose changes for review; it is not a release mechanism. The project license is MIT; see `LICENSE` and `THIRD-PARTY-NOTICES.md`.
+
 ## Upstream Contribution
 
 A future upstream PR is reasonable for the reusable VS Code controls, contribution declarations, and Copilot adapter. Keep it in an integration subdirectory and reuse upstream assets during packaging. Do not replace upstream's root manifests or copy this repository wholesale: upstream [declined an Agent Plugins restructuring](https://github.com/DietrichGebert/ponytail/pull/911#issuecomment-5985831665) because of compatibility regressions in other clients. Publisher credentials and this repository's update/release automation stay with this integration. Propose the packaging approach to the maintainer before preparing a larger PR.
