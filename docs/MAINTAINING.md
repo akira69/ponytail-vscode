@@ -10,6 +10,8 @@ The status-bar control, VS Code contributions, and Copilot `subagentStart` adapt
 
 ## Upstream Updates
 
+The task-to-PR skill also has a raw copy under `upstream/skills/`. Its VS Code adaptation reads all pages of reviews, comments, threads and replies using `resources/review-pages.md`. Keep manual invocation enabled and review the query when updating upstream. Check for new skills outside the allow-list on each release. The development overrides for `glob` and `minimatch` can be removed once Mocha and VSCE accept patched versions directly.
+
 The updater checks the latest upstream release daily at 10:17 UTC and can also be run from **Actions > Upstream update > Run workflow**. It imports only allow-listed assets, records the tag/commit/checksums, validates the integration, runs tests under a virtual display, builds a VSIX, and opens a draft PR. If the pin is unchanged, it skips the build and PR. It does not follow unreleased upstream commits.
 
 Validation runs with read-only repository permissions. A separate clean job applies only the imported paths and opens the PR with write permissions; it does not execute the imported code. Existing open PRs are reused, and an interrupted push can be retried without force-pushing. Review and merge remain manual. Bot-created PRs using `GITHUB_TOKEN` do not trigger ordinary CI: close and reopen the PR as a maintainer before merging. Enable **Settings > Actions > General > Allow GitHub Actions to create and approve pull requests** for this repository; the workflow creates draft PRs and never approves them.

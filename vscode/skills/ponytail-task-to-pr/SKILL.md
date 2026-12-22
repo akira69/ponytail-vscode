@@ -2,12 +2,12 @@
 name: ponytail-task-to-pr
 description: >
   Turns a task into a GitHub PR, then reviews and fixes it until nothing is
-  left: worktree, branch, code, tests, PR, and up to 10 review rounds, each
-  with a fresh ponytail-review agent that posts inline comments, which get
-  fixed, answered and resolved. Pushes and posts on GitHub, so run it only
-  when the user calls /ponytail-task-to-pr by name, never on your own.
-  Accepts a ticket URL or ID, plain text, or the task discussed in the chat,
-  or a PR link to continue an open PR.
+  left: worktree, branch, code, tests, PR, and up to 10 review rounds, each with
+  a fresh ponytail-review agent that posts inline comments, which get fixed,
+  answered and resolved. Pushes and posts on GitHub, so run it only when the
+  user calls /ponytail-task-to-pr by name, never on your own. Accepts a ticket
+  URL or ID, plain text, or the task discussed in the chat, or a PR link to
+  continue an open PR.
 disable-model-invocation: true
 ---
 
@@ -109,13 +109,37 @@ Its prompt:
 Collect review threads, review bodies, and PR comments from all authors, not
 only the review agent's.
 
+Read every page of each list. If a request fails or returns GraphQL errors,
+stop and report the incomplete review. Never declare it clean on partial data.
+
 ```bash
-gh api graphql -F owner='{owner}' -F repo='{repo}' -F pr=<n> -f query='
-query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
-  reviewThreads(first:100){nodes{id isResolved isOutdated path line
-    comments(first:50){nodes{author{login} body url}}}}
-  reviews(first:50){nodes{author{login} body state submittedAt url}}
-  comments(first:100){nodes{author{login} body createdAt url}}}}}'
+gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100'
+gh api --paginate 'repos/{owner}/{repo}/issues/<n>/comments?per_page=100'
+gh api graphql --paginate -F owner='{owner}' -F repo='{repo}' -F pr=<n> -f query='
+query($owner:String!,$repo:String!,$pr:Int!,$endCursor:String){
+  repository(owner:$owner,name:$repo){pullRequest(number:$pr){
+    reviewThreads(first:100,after:$endCursor){
+      pageInfo{hasNextPage endCursor}
+      nodes{id isResolved isOutdated path line
+        comments(first:50){pageInfo{hasNextPage} nodes{author{login} body url}}}
+    }
+  }}
+}'
+```
+
+For each thread with `comments.pageInfo.hasNextPage`, replace its partial
+comment list with all pages from this query.
+
+```bash
+gh api graphql --paginate -f id='<thread id>' -f query='
+query($id:ID!,$endCursor:String){
+  node(id:$id){... on PullRequestReviewThread{
+    comments(first:100,after:$endCursor){
+      pageInfo{hasNextPage endCursor}
+      nodes{author{login} body url}
+    }
+  }}
+}'
 ```
 
 - Unresolved `reviewThreads`: every one needs an answer.

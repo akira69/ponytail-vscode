@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const YAML = require('yaml');
-const { prepareSkill } = require('./prepare-skills.cjs');
+const { adaptedSkills, prepareSkill } = require('./prepare-skills.cjs');
 
 const root = path.resolve(__dirname, '..');
 const skillNames = require('../package.json').contributes.chatSkills.map((skill) => path.basename(path.dirname(skill.path)));
@@ -29,7 +29,7 @@ if (pin) {
   const destinations = assets.map((asset) => asset?.destination);
   for (const name of skillNames) {
     const source = `skills/${name}/SKILL.md`;
-    const folder = name === 'ponytail' || name === 'ponytail-help' ? 'upstream' : 'vscode';
+    const folder = adaptedSkills.includes(name) ? 'upstream' : 'vscode';
     check(assets.some((asset) => asset?.source === source && asset.destination === `${folder}/${source}`), `${source}: missing upstream pin`);
   }
   const safe = [];
@@ -67,7 +67,7 @@ for (const name of skillNames) {
   if (skill) check(skill.metadata.name === name, `${relative}: name does not match folder`);
 }
 
-for (const name of ['ponytail', 'ponytail-help']) {
+for (const name of adaptedSkills) {
   try {
     const expected = prepareSkill(name, read(`upstream/skills/${name}/SKILL.md`));
     check(read(`vscode/skills/${name}/SKILL.md`) === expected, `${name}: packaged skill differs from the checked VS Code adaptation`);
