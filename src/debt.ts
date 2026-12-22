@@ -1,3 +1,4 @@
+import type { Dirent } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import ignore from 'ignore';
@@ -31,12 +32,20 @@ export async function scanDebt(root: string, cancelled: () => boolean): Promise<
   const ledger: Ledger = { rows: [], scanned: 0, skipped: 0, truncated: false };
   const rules: Array<{ prefix: string; matcher: ReturnType<typeof ignore> }> = [];
   async function walk(prefix: string): Promise<void> {
-    const entries = await fs.readdir(path.join(root, prefix), { withFileTypes: true });
-    const config = entries.find(entry => entry.name === '.gitignore' && entry.isFile());
-    if (config) {
-      const file = path.join(root, prefix, config.name);
-      if ((await fs.stat(file)).size > maxBytes) throw new Error('Cannot scan with an oversized .gitignore');
-      rules.push({ prefix, matcher: ignore().add(await fs.readFile(file, 'utf8')) });
+    let entries: Dirent[];
+    const depth = rules.length;
+    try {
+      entries = await fs.readdir(path.join(root, prefix), { withFileTypes: true });
+      if (entries.some(entry => entry.name === '.gitignore' && entry.isFile())) {
+        const file = path.join(root, prefix, '.gitignore');
+        if ((await fs.stat(file)).size > maxBytes) throw new Error('Cannot scan with an oversized .gitignore');
+        rules.push({ prefix, matcher: ignore().add(await fs.readFile(file, 'utf8')) });
+      }
+    } catch (error) {
+      // Never descend without the directory's ignore rules. A failed root is not an empty workspace.
+      if (!prefix) throw error;
+      ledger.skipped++;
+      return;
     }
     for (const entry of entries) {
       if (cancelled() || ledger.truncated) break;
@@ -68,7 +77,7 @@ export async function scanDebt(root: string, cancelled: () => boolean): Promise<
         ledger.scanned++;
       }
     }
-    if (config) rules.pop();
+    rules.length = depth;
   }
   await walk('');
   ledger.rows.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);

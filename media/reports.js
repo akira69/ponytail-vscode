@@ -103,8 +103,8 @@
     const { rows, scanned, skipped, truncated } = data.ledger;
     const missing = rows.filter(row => !row.trigger).length;
     heading('Technical debt', data.workspace + ' · ' + scanned.toLocaleString() + ' saved text files scanned');
-    if (truncated || skipped) add(main, 'p', 'alert', (truncated ? 'Partial results · First 2,000 markers. ' : '') +
-      (skipped ? skipped + ' large or unreadable files skipped.' : ''));
+    if (truncated || skipped) add(main, 'p', 'alert', 'Partial results · ' +
+      (truncated ? 'First 2,000 markers. ' : '') + (skipped ? 'Large files or inaccessible paths skipped · ' + skipped : ''));
     const counts = new Map();
     for (const row of rows) counts.set(row.file, (counts.get(row.file) || 0) + 1);
     const kpis = add(main, 'div', 'kpis');

@@ -55,6 +55,21 @@ test('debt bounds large scans and marks partial results', async t => {
   assert.equal(result.rows.length, 2000);
 });
 
+test('an unreadable subtree leaves accessible siblings in the ledger', async t => {
+  const dir = fixture(t);
+  fs.mkdirSync(path.join(dir, 'locked'));
+  fs.writeFileSync(path.join(dir, 'other.js'), '// shortcut: single process');
+  const promises = require('node:fs/promises');
+  const readdir = promises.readdir;
+  t.mock.method(promises, 'readdir', async (file, opts) => {
+    if (path.basename(file) === 'locked') throw Object.assign(new Error('Denied'), { code: 'EACCES' });
+    return readdir(file, opts);
+  });
+  const result = await scanDebt(dir, () => false);
+  assert.equal(result.skipped, 1);
+  assert.deepEqual(result.rows.map(row => row.file), ['other.js']);
+});
+
 test('Gain reads the pinned scoreboard and requires review if its format drifts', () => {
   const source = fs.readFileSync('vscode/skills/ponytail-gain/SKILL.md', 'utf8');
   assert.deepEqual(benchmark(source).savings.map(m => m.saved), [53, 45, 26, 41]);
