@@ -34,6 +34,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      # The vsce-sign postinstall sets up the platform executable used by generate-manifest.
+      - run: npm rebuild @vscode/vsce-sign
       - name: Verify the original GitHub release package
         shell: bash
         run: |
