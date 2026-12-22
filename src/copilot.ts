@@ -20,28 +20,35 @@ function label(value: unknown) {
   return typeof value === 'string' && value.length <= 180 ? value.trim() : '';
 }
 
-function localDate(ms: number) {
-  return new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
-
 // Only retain the counters and model. Never pass raw spans, prompts, paths or IDs to a webview.
 export function copilotUsage(text: string) {
-  const chats: (Omit<Session, "calls"> & {trace: string; conversation: string})[] = [];
-  const conversations = new Map<string, string>();
+  const chats: (Omit<Session, 'calls'> & {trace: string; key: string})[] = [];
+  const spans = new Map<string, {parent: string; conversation: string}>();
+  const fallback = new Map<string, string>();
   const seen = new Set<string>();
   const sessions = new Map<string, Session>();
   let skipped = 0;
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
-    let span: { attributes?: Record<string, unknown>; traceId?: unknown; spanId?: unknown; startTime?: unknown; endTime?: unknown };
+    let span: { attributes?: Record<string, unknown>; traceId?: unknown; spanId?: unknown;
+      parentSpanId?: unknown; parentSpanContext?: {spanId?:unknown}; startTime?: unknown; endTime?: unknown };
     try { span = JSON.parse(line); } catch { skipped++; continue; }
-    const a = span?.attributes;
-    if (!a || typeof a !== 'object') continue;
+    if (!span || typeof span !== 'object') continue;
+    // Routing spans can carry a parent reference without any attributes.
+    const a = span.attributes ?? {};
     const trace = label(span.traceId);
     const conversation = label(a['gen_ai.conversation.id']) || label(a['github.copilot.session_id']);
-    if (trace && conversation && a['gen_ai.operation.name'] === 'invoke_agent') conversations.set(trace, conversation);
-    if (a['gen_ai.operation.name'] !== 'chat') continue;
     const id = label(span.spanId);
+    const key = trace + ':' + id;
+    const parent = label(span.parentSpanId) || label(span.parentSpanContext?.spanId);
+    if (trace && id && (parent || conversation) && !spans.has(key)) {
+      spans.set(key, {parent:parent ? trace + ':' + parent : '', conversation});
+      if (conversation) {
+        const prior = fallback.get(trace);
+        fallback.set(trace, prior === undefined || prior === conversation ? conversation : '');
+      }
+    }
+    if (a['gen_ai.operation.name'] !== 'chat') continue;
     const start = time(span.startTime);
     const end = time(span.endTime);
     const input = count(a['gen_ai.usage.input_tokens']);
@@ -51,17 +58,34 @@ export function copilotUsage(text: string) {
       skipped++;
       continue;
     }
-    const key = trace + ':' + id;
     if (seen.has(key)) continue;
     seen.add(key);
     const model = label(a['gen_ai.response.model']) || label(a['gen_ai.request.model']);
-    chats.push({trace, conversation, start, ms:end - start, tokens:input + output,
+    chats.push({trace, key, start, ms:end - start, tokens:input + output,
       model:/^[\w. :/-]{1,80}$/.test(model) ? model : 'Copilot', nano:count(a['github.copilot.nano_aiu'])});
   }
-  // A parent can finish after its children. Use it for correlation only, never add its totals again.
+  // Parents can finish after their children. Nested agents may share a trace.
+  function nearestConversation(key: string) {
+    const visited = new Set<string>();
+    let conversation = '';
+    while (key && !visited.has(key)) {
+      const span = spans.get(key);
+      if (!span) break;
+      if (span.conversation || !span.parent) {
+        conversation = span.conversation;
+        break;
+      }
+      visited.add(key);
+      key = span.parent;
+    }
+    // Resolve each shared chain once, including incomplete or cyclic chains.
+    for (const id of visited) spans.set(id, {parent:'', conversation});
+    return conversation;
+  }
   for (const chat of chats) {
-    const { trace, conversation, start, ms, tokens, model, nano } = chat;
-    const key = conversation || conversations.get(trace) || trace;
+    const { trace, start, ms, tokens, model, nano } = chat;
+    const conversation = nearestConversation(chat.key) || fallback.get(trace);
+    const key = conversation ? 'conversation:' + conversation : 'trace:' + trace;
     let session = sessions.get(key);
     if (!session) {
       if (sessions.size >= 10000) throw new Error('Select a Copilot file with up to 10,000 sessions.');
@@ -76,7 +100,7 @@ export function copilotUsage(text: string) {
     session.nano = session.nano === null || nano === null ? null : session.nano + nano;
   }
   const tasks: Task[] = Array.from(sessions.values(), (s, i) => ({
-    started:localDate(s.start), project:s.model, name:'Session ' + (i+1), model:'',
+    started:new Date(s.start).toISOString(), project:s.model, name:'Session ' + (i+1), model:'',
     turns:s.calls, agentMinutes:s.ms / 60000, tokens:s.tokens,
     cost:s.nano === null ? null : s.nano / 1e9, tests:'', reuse:null, level:'import',
   }));

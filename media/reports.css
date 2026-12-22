@@ -104,5 +104,7 @@ button:focus-visible,.search:focus-within {outline:2px solid var(--vscode-focusB
   .debt .heat:last-child {max-height:280px;grid-row:1}
 }
 @media(forced-colors:active){.pt-track>div {background:Highlight}.report [aria-pressed=true] {outline:2px solid Highlight}}
-#board .list :is(th,td):last-child {display:none}
+#board .list :is(th,td):nth-child(6) {display:none}
 #pt-source {font-size:12px}
+#pt-more[hidden] {display:none}
+#pt-more {margin:12px}

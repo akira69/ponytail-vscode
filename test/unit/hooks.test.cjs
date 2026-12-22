@@ -67,6 +67,7 @@ test('returns {} when the workspace mode is off', (t) => {
   const workspace = path.join(home, 'repo');
   withState(home, () => writeMode('off', workspace));
   assert.deepEqual(run(home, event(workspace)), {});
+  assert.deepEqual(run(home, event(workspace + path.sep)), {});
 });
 
 test('uses the configured default without persisting it', (t) => {

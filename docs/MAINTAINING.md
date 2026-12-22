@@ -33,11 +33,12 @@ npm run generate:instructions
 npm run check:upstream
 npm run check:plugin
 npm test
+npm run test:dashboard
 npm run package
 npm exec -- vsce ls
 ```
 
-`npm test` runs unit and VS Code extension-host tests. `npm run package` prepares assets, compiles, and creates the VSIX; `npm exec -- vsce ls` lists the files selected for packaging.
+`npm test` runs unit and VS Code extension-host tests. `npm run test:dashboard` opens the rendered reports offline in Chrome. Set `CHROME_BIN` to use a specific Chrome or Chromium executable. Both CI and the upstream updater run this check before packaging. `npm run package` prepares assets, compiles, and creates the VSIX. `npm exec -- vsce ls` lists the files selected for packaging.
 
 ## Report integration
 

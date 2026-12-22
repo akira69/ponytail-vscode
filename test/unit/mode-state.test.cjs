@@ -34,6 +34,19 @@ test('writes the workspace hash and shared Ponytail state', (t) => {
   assert.equal(fs.readFileSync(path.join(stateDir, '.ponytail-active'), 'utf8'), 'ultra');
 });
 
+test('legacy trailing-separator flags still work until a canonical mode is saved', t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-home-'));
+  const { stateDir } = setup(t, home);
+  const root = path.join(home, 'repo');
+  const hash = crypto.createHash('sha256').update(root + path.sep).digest('hex');
+  fs.mkdirSync(path.join(stateDir, 'ponytail-modes'), { recursive:true });
+  fs.writeFileSync(path.join(stateDir, 'ponytail-modes', hash), 'off');
+  assert.equal(readMode(root), 'off');
+  writeMode('ultra', root + path.sep);
+  assert.equal(readMode(root), 'ultra');
+  assert.equal(readMode(root + path.sep), 'ultra');
+});
+
 test('does not leak mode between workspace roots', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-home-'));
   setup(t, home);

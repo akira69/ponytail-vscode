@@ -49,28 +49,68 @@ function copilotBoard(report: Dashboard['board'], embedded: boolean) {
   const emptyData = JSON.stringify({ now: report.now, tasks: [] });
   if (!source.includes("return n === null ? 'Unknown' : '$'") ||
       !source.includes('var names = Array.from') || !source.includes('  render()\n})()') ||
-      !source.includes('id="board-data">' + emptyData)) {
+      !source.includes('id="board-data">' + emptyData) ||
+      !source.includes('var tasks = D.tasks') || !source.includes('function days(n)') ||
+      !source.includes('firstDow = new Date(now - 83 * DAY)') || !source.includes('</table></div>') ||
+      !source.includes("byId('count').textContent = String(list.length)")) {
     throw new Error('The upstream session template changed. Review the Copilot adapter.');
   }
   const live = embedded ? `
     window.addEventListener('message', function (e) {
-      if (e.data?.kind !== 'board') return
-      tasks = e.data.tasks
+      if (e.data?.kind !== 'board' || e.data.now === now) return
+      tasks = localTasks(e.data.tasks)
       now = e.data.now
       names = Array.from(new Set(tasks.map(function(t) { return t.project })))
       if (!names.includes(state.project)) state.project = ''
       render()
       sourceNote(e.data)
     })` : '';
-  const note = `function sourceNote(data) {
+  const note = `function localTasks(rows) {
+    return rows.map(t => {
+      const d = new Date(t.started)
+      return {...t, started:dayKey(d) + 'T' + two(d.getHours()) + ':' + two(d.getMinutes())}
+    })
+  }
+  function sourceNote(data) {
+    document.querySelector('.foot-text').lastChild.textContent = dayKey(data.now)
     byId('pt-source').textContent = 'VS Code Copilot · ${embedded ? 'Auto-refresh' : 'Snapshot'} · ' +
       new Date(data.now).toLocaleString() + (data.skipped ? ' · Skipped records: ' + data.skipped : '') +
       (data.tasks.some(t => t.cost === null) ? ' · Credits unavailable for some or all sessions' : '')
   }
+  let rowLimit = 100
+  const more = byId('pt-more')
+  more.onclick = () => { rowLimit += 100; table() }
+  byId('q').addEventListener('input', () => { rowLimit = 100 }, true)
   sourceNote(D)
   ${live}
   render()`;
   return source
+    .replace('var tasks = D.tasks', 'var tasks = localTasks(D.tasks)')
+    .replace(/function days\(n\) \{[^\n]+/, `function days(n) {
+      const d = new Date(now)
+      d.setHours(12, 0, 0, 0)
+      const keys = new Array(n)
+      for (let i = n - 1; i >= 0; i--) {
+        keys[i] = dayKey(d)
+        d.setDate(d.getDate() - 1)
+      }
+      return keys
+    }`)
+    .replace("now - new Date(f.slice(0, 10) + 'T00:00').getTime()", "Date.parse(dayKey(now)) - Date.parse(f.slice(0, 10))")
+    .replace('new Date(now - 83 * DAY).getDay()', 'new Date(keys[0]).getUTCDay()')
+    .replace('(+t.started.slice(11, 13) || 12)', 'Number(t.started.slice(11, 13))')
+    .replace(/function perDay\(list, keys, pick\) \{[^\n]+/, `function perDay(list, keys, pick) {
+      const totals = new Map()
+      for (const t of list) {
+        const key = t.started.slice(0, 10)
+        totals.set(key, (totals.get(key) || 0) + pick(t))
+      }
+      return keys.map(key => totals.get(key) || 0)
+    }`)
+    .replace('</table></div>', '</table></div><button id="pt-more" class="btn" hidden>Show more</button>')
+    .replace("byId('count').textContent = String(list.length)", `byId('count').textContent = String(list.length)
+    more.hidden = list.length <= rowLimit`)
+    .replace('list.forEach(function (t) {\n      var tr', 'list.slice(0, rowLimit).forEach(function (t) {\n      var tr')
     .replace('ponytail board</title>', 'Ponytail · Sessions</title>')
     .replace('<p id="subtitle"></p>', '<p id="subtitle"></p><p id="pt-source" aria-live="polite"></p>')
     .replace(/<footer>.*?<\/footer>/, '<footer>VS Code Copilot · Tokens include input and output. Model time sums request durations. Credits include only sessions with complete usage data. No dollar amounts are estimated.</footer>')

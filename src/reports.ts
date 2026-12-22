@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { copilotUsage } from './copilot';
 import { scanDebt } from './debt';
 import { type Dashboard, type Report, reportHtml, titles } from './page';
@@ -57,6 +58,8 @@ export function registerReports(context: vscode.ExtensionContext) {
         warned = false;
         if (!next) return;
         version = next.version;
+        // Telemetry also appends tool and diagnostic records between model calls.
+        if (board && board.skipped === next.report.skipped && isDeepStrictEqual(board.tasks, next.report.tasks)) return;
         board = next.report;
         if (current?.kind === 'board') {
           current = board;

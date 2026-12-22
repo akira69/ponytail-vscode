@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- Sessions uses the viewer's calendar across time zones and daylight saving changes. Nested agents follow their nearest conversation.
+- Show empty and no-match messages, load 100 rows at a time and skip redraws for unrelated telemetry. Search and exports still cover every row.
+- Preserve Off and other workspace choices across trailing path separators. Debt follows Git's case matching.
+- Update the built-in help for Copilot JSONL and both export options. Add rendered dashboard tests and simplify test builds.
+
 ## 0.2.2
 
 - Export HTML and Export dashboard now use compact sidebar actions with icons and visible keyboard focus.

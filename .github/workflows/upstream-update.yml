@@ -73,10 +73,10 @@ jobs:
         run: npm run lint && npm audit --omit=dev --audit-level=moderate && npm audit --audit-level=high
       - name: Test
         if: steps.changes.outputs.changed == 'true'
-        run: xvfb-run -a npm test
+        run: xvfb-run -a npm test && npm run test:dashboard
       - name: Package
         if: steps.changes.outputs.changed == 'true'
-        run: npm run package
+        run: npm exec -- vsce package
       - name: Save validated changes
         if: steps.changes.outputs.changed == 'true'
         run: git diff --binary -- upstream.json upstream UPSTREAM-README.md LICENSE vscode/skills hooks generated/instructions > upstream-update.patch
