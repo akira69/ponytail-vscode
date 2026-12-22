@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.6
+
+- Update to Ponytail 5.4.0 with improved review guidance and the manual-only `/ponytail-task-to-pr` skill.
+- Ignore oversized mode files and save workspace changes before updating the shared setting. Replace mode files atomically on macOS and Linux while preserving hidden files on Windows.
+- Skip subagent guidance for incomplete events or a missing VS Code skill.
+- Refresh build dependencies and check that generated instructions match the committed files.
+
 ## 0.1.5
 
 - Restore VSIX packaging with VS Code 1.142-compatible API types and prevent incompatible dependency updates.

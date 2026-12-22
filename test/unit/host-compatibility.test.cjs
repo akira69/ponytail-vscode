@@ -29,6 +29,16 @@ test('plugin guidance reads the extension-only core skill', () => {
   assert.doesNotMatch(instructions, /Used only when SKILL.md cannot be read/);
 });
 
+test('task-to-PR collects all review pages and stops on upstream query drift', () => {
+  const raw = read('upstream/skills/ponytail-task-to-pr/SKILL.md');
+  const prepared = prepareSkill('ponytail-task-to-pr', raw);
+  assert.match(prepared, /--paginate .*\/reviews\?/);
+  assert.match(prepared, /--paginate .*\/issues\/.*\/comments\?/);
+  assert.match(prepared, /reviewThreads\(first:100,after:\$endCursor\)/);
+  assert.match(prepared, /comments\(first:100,after:\$endCursor\)/);
+  assert.throws(() => prepareSkill('ponytail-task-to-pr', raw.replace('gh api graphql -F owner=', 'other ')), /query/);
+});
+
 test('help describes persistent VS Code controls without Claude-only update commands', () => {
   const help = read('vscode/skills/ponytail-help/SKILL.md');
   assert.match(help, /Ponytail: Set Mode/);

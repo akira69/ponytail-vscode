@@ -17,6 +17,8 @@ Slash-skill invocations and chat messages do not change the extension's saved mo
 
 Use `/ponytail` for the core guidance, `/ponytail-review` for a change review, `/ponytail-audit` for a repository audit, `/ponytail-debt` for shortcut tracking, `/ponytail-gain` for the upstream benchmark summary, and `/ponytail-help` for this reference. Benchmark figures are upstream measurements, not savings measured in this extension.
 
+Invoke `/ponytail-task-to-pr` explicitly to open or review a GitHub pull request. It requires Git and a signed-in GitHub CLI. It asks for approval before pushing or posting reviews.
+
 ## Defaults and scope
 
 A saved workspace mode takes precedence over `PONYTAIL_DEFAULT_MODE`, then the Ponytail configuration file's `defaultMode`, then Full. The configuration file is `%APPDATA%/ponytail/config.json` on Windows or `~/.config/ponytail/config.json` on macOS/Linux, unless `XDG_CONFIG_HOME` selects another directory. Multi-root windows currently use the first workspace folder.

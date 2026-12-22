@@ -83,4 +83,18 @@ test('returns {} for malformed or incomplete input', (t) => {
   assert.deepEqual(run(home, ''), {});
   assert.deepEqual(run(home, { agentName: 'ponytail-reviewer' }), {});
   assert.deepEqual(run(home, { cwd: home }), {});
+  assert.deepEqual(run(home, event('  ')), {});
+  assert.deepEqual(run(home, { cwd: home, agentName: '' }), {});
+});
+
+test('a missing prepared skill never injects unsupported chat controls', (t) => {
+  const home = tempHome(t);
+  for (const dir of ['shared', 'hooks', 'com.github.copilot']) {
+    fs.cpSync(path.join(root, dir), path.join(home, dir), { recursive: true });
+  }
+  const result = spawnSync(process.execPath, [path.join(home, path.relative(root, hook))], {
+    input: JSON.stringify(event(home)), env: env(home), encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), {});
 });

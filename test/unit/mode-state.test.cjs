@@ -50,6 +50,39 @@ test('reads shared state without a workspace root', (t) => {
   assert.equal(readMode(), 'off');
 });
 
+test('ignores oversized flags and session-only modes', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-home-'));
+  const { stateDir } = setup(t, home, 'lite');
+  writeMode('full');
+  for (const value of ['review', 'off'.padEnd(65)]) {
+    fs.writeFileSync(path.join(stateDir, '.ponytail-active'), value);
+    assert.equal(getEffectiveMode(), 'lite');
+  }
+});
+
+test('a failed workspace save leaves the shared mode unchanged', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-home-'));
+  const { stateDir } = setup(t, home);
+  writeMode('off');
+  fs.writeFileSync(path.join(stateDir, 'ponytail-modes'), 'occupied');
+  assert.throws(() => writeMode('lite', path.join(home, 'repo')));
+  assert.equal(readMode(), 'off');
+});
+
+test('readers with an open flag see the previous complete mode on replacement', { skip: process.platform === 'win32' }, (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-home-'));
+  const { stateDir } = setup(t, home);
+  writeMode('ultra');
+  const reader = fs.openSync(path.join(stateDir, '.ponytail-active'), 'r');
+  try {
+    writeMode('off');
+    assert.equal(fs.readFileSync(reader, 'utf8'), 'ultra');
+    assert.equal(readMode(), 'off');
+  } finally {
+    fs.closeSync(reader);
+  }
+});
+
 test('overwrites hidden Windows state files without removing their hidden attribute', { skip: process.platform !== 'win32' }, (t) => {
   const { execFileSync } = require('node:child_process');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-home-'));

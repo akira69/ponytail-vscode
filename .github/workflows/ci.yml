@@ -27,6 +27,7 @@ jobs:
       - run: npm run check:upstream
       - run: npm run check:plugin
       - run: npm run generate:instructions
+      - run: git diff --exit-code -- vscode/skills generated/instructions
       - run: npm run test:unit
 
   extension-tests:

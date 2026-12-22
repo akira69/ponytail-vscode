@@ -51,9 +51,10 @@ The optional reviewer and researcher agents below serve focused roles; neither i
 | `/ponytail-audit` | Examine the whole repository and rank actionable findings. |
 | `/ponytail-debt` | List deliberate shortcuts and deferred work. |
 | `/ponytail-gain` | Show upstream benchmark results, not measurements of this extension. |
+| `/ponytail-task-to-pr` | Start a GitHub pull request or continue a review. Requires Git and a signed-in GitHub CLI. Runs only when you invoke it and asks before posting. |
 | `/ponytail-help` | Explain controls, scope, and usage. |
 
-The extension contributes `ponytail-reviewer` and `ponytail-researcher` to the Agent dropdown automatically. **Do not add these two agents manually.** It also installs all six listed skills; do not install a second copy from the Agent Plugin.
+The extension contributes `ponytail-reviewer` and `ponytail-researcher` to the Agent dropdown automatically. **Do not add these two agents manually.** It also installs all seven listed skills; do not install a second copy from the Agent Plugin.
 
 ## Optional subagent guidance
 

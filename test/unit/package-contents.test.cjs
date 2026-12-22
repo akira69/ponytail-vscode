@@ -12,13 +12,14 @@ test('package manifest contributes the expected VS Code resources', () => {
   const manifest = JSON.parse(read('package.json'));
 
   assert.equal(manifest.main, './dist/extension.js');
-  assert.equal(manifest.contributes.chatSkills.length, 6);
+  assert.equal(manifest.contributes.chatSkills.length, 7);
     assert.deepEqual(manifest.contributes.chatSkills.map(({ path }) => path).sort(), [
       './vscode/skills/ponytail-audit/SKILL.md',
       './vscode/skills/ponytail-debt/SKILL.md',
       './vscode/skills/ponytail-gain/SKILL.md',
       './vscode/skills/ponytail-help/SKILL.md',
       './vscode/skills/ponytail-review/SKILL.md',
+      './vscode/skills/ponytail-task-to-pr/SKILL.md',
       './vscode/skills/ponytail/SKILL.md',
     ]);
     assert.equal(fs.existsSync(path.join(root, 'skills')), false, 'root skills would be auto-discovered by the Agent Plugin');
@@ -60,6 +61,11 @@ test('extension docs identify and mirror the pinned upstream project', () => {
   assert.match(readme, /UPSTREAM-README\.md/);
   assert.ok(pin.assets.some(({ source, destination }) => source === 'README.md' && destination === 'UPSTREAM-README.md'));
   assert.match(read('UPSTREAM-README.md'), /<h1 align="center">Ponytail<\/h1>/);
+});
+
+test('the GitHub workflow requires explicit invocation', () => {
+  const skill = read('vscode/skills/ponytail-task-to-pr/SKILL.md');
+  assert.equal(YAML.parse(skill.split('---')[1])['disable-model-invocation'], true);
 });
 
 test('packaged core skill disables automatic model invocation', () => {
@@ -108,7 +114,7 @@ test('VSCE selects runtime and plugin files but excludes development and raw ups
     'media/ponytail.woff',
     'hooks/ponytail-config.js', 'hooks/ponytail-instructions.js',
     'hooks/vscode-ponytail-instructions.js',
-    'UPSTREAM-README.md',
+    'UPSTREAM-README.md', 'vscode/skills/ponytail-task-to-pr/SKILL.md',
     'vscode/skills/ponytail/SKILL.md', 'generated/instructions/ponytail-full.instructions.md',
     'com.github.copilot/hooks/subagent-start.cjs',
     'vscode/agents/ponytail-reviewer.agent.md',

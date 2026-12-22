@@ -2,10 +2,10 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const YAML = require('yaml');
-const { prepareSkill } = require('./prepare-skills.cjs');
+const { adaptedSkills, prepareSkill } = require('./prepare-skills.cjs');
 
 const root = path.resolve(__dirname, '..');
-const skillNames = ['ponytail', 'ponytail-review', 'ponytail-audit', 'ponytail-debt', 'ponytail-gain', 'ponytail-help'];
+const skillNames = require('../package.json').contributes.chatSkills.map((skill) => path.basename(path.dirname(skill.path)));
 const frontmatterPattern = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
 const errors = [];
 const check = (condition, message) => { if (!condition) errors.push(message); };
@@ -24,8 +24,14 @@ if (pin) {
   check(pin.repository === 'https://github.com/DietrichGebert/ponytail.git', 'repository is not the approved upstream');
   check(/^v\d+\.\d+\.\d+$/.test(pin.release), 'release is not a version tag');
   check(/^[a-f0-9]{40}$/.test(pin.commit), 'commit is not a 40-character hash');
-  check(Array.isArray(pin.assets) && pin.assets.length > 0, 'assets list is missing');
-  const destinations = (pin.assets || []).map((asset) => asset.destination);
+  const assets = Array.isArray(pin.assets) ? pin.assets : [];
+  check(assets.length > 0, 'assets list is missing');
+  const destinations = assets.map((asset) => asset?.destination);
+  for (const name of skillNames) {
+    const source = `skills/${name}/SKILL.md`;
+    const folder = adaptedSkills.includes(name) ? 'upstream' : 'vscode';
+    check(assets.some((asset) => asset?.source === source && asset.destination === `${folder}/${source}`), `${source}: missing upstream pin`);
+  }
   const safe = [];
   const seen = new Set();
   const confined = (value) => {
@@ -33,7 +39,7 @@ if (pin) {
     const rel = path.relative(root, path.resolve(root, value));
     return !rel || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel) ? undefined : rel;
   };
-  for (const [index, asset] of (pin.assets || []).entries()) {
+  for (const [index, asset] of assets.entries()) {
     const rel = confined(asset && asset.destination);
     if (!confined(asset && asset.source)) errors.push(`assets[${index}]: invalid or escaping source path: ${JSON.stringify(asset && asset.source)}`);
     if (rel === undefined) {
@@ -61,7 +67,7 @@ for (const name of skillNames) {
   if (skill) check(skill.metadata.name === name, `${relative}: name does not match folder`);
 }
 
-for (const name of ['ponytail', 'ponytail-help']) {
+for (const name of adaptedSkills) {
   try {
     const expected = prepareSkill(name, read(`upstream/skills/${name}/SKILL.md`));
     check(read(`vscode/skills/${name}/SKILL.md`) === expected, `${name}: packaged skill differs from the checked VS Code adaptation`);
