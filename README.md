@@ -16,10 +16,26 @@ Ponytail encourages the agent to understand the code, reuse what exists, and mak
 
 1. Install **Ponytail Copilot Sync** from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Finch13.ponytail-dietrichgebert-sync).
 2. Open a project in VS Code **1.142.0 or later**, with GitHub Copilot chat available.
-3. Click **Ponytail: FULL** in the status bar, or run **Ponytail: Set Mode** from the Command Palette.
+3. Click **Ponytail: FULL** in the bottom status bar or run **Ponytail: Modes and Reports** from the Command Palette.
 4. Choose a mode, then use Copilot chat as usual. For example: “Review this change for correctness and unnecessary complexity.”
 
 No separate Ponytail API key or service is required. Copilot has its own access requirements. The extension bundles its guidance locally and does not download prompts at runtime; Copilot itself still needs its normal model connection.
+
+## Open a report
+
+The status-bar menu keeps the current mode checked. Choose a report to open an interactive editor tab without changing modes, including when Ponytail is Off. Use the tabs across the top to switch reports.
+
+| Report | What you can do |
+|---|---|
+| **Gain** | Select lines of code, output tokens, cost or time to compare Ponytail with the published baseline. Check the pass rates alongside it. These are upstream Claude Code benchmark results. They cannot measure savings in your workspace. |
+| **Debt** | Review marked shortcuts in the first workspace folder. Search by path or comment, filter by file or **No trigger**, and click a line to open the source beside the report. Use **Refresh** after saving edits. |
+| **Claude Board** | Select one or more Ponytail Band CSV ledgers from Claude Code, usually in `~/.config/ponytail/band/`. This runs the original upstream Board locally with its project filters, charts and session history. Only the selected files are read. |
+
+**Export HTML** saves the current report as a standalone, interactive page for offline use. It includes the full report even if you filtered the view. Check file names, comments and session details before sharing. Source navigation and Refresh are available inside VS Code. Claude Board exports use the original upstream HTML and include its share card.
+
+The Debt scan reads saved text files up to 2 MiB in the first filesystem folder, honoring nested `.gitignore` rules. It skips symlinks, binary files, `.git`, `node_modules` and `.vscode-test`. The report flags large files and inaccessible paths and stops at 2,000 markers. It shows up to 2,048 characters per note. It looks for `shortcut:` and older `ponytail:` comments after `//`, `#`, `/*`, `--` or `<!--`. Write `// shortcut: single process, add a queue when workers scale`. The first comma, semicolon or arrow separates the decision from its revisit trigger. This text scan can match examples in documentation and cannot infer whether the trigger is sufficient.
+
+The two new reports require no model, network access or Claude installation. The optional Claude Board needs existing Band ledgers, up to 8 MiB and 10,000 sessions per selection. VS Code does not record Copilot activity in them.
 
 ## Choose a mode
 
@@ -69,7 +85,7 @@ When upgrading from an older release, update both the extension and Agent Plugin
 
 That optional hook requires Node.js on PATH and plugin hooks enabled in a supported, trusted Copilot environment; organization policy may restrict it. The built-in `general-purpose` subagent does not emit the start hook, so the parent must pass the guidance explicitly. The prepared prompts include that reminder.
 
-This integration does not include upstream's Claude Code band, cost dashboard, or Claude-specific control commands.
+The Claude Code Band recorder and Claude-specific control commands remain exclusive to Claude Code. VS Code can display the Board from saved ledgers.
 
 ## Updates, support, and attribution
 

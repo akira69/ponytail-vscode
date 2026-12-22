@@ -39,6 +39,12 @@ npm exec -- vsce ls
 
 `npm test` runs unit and VS Code extension-host tests. `npm run package` prepares assets, compiles, and creates the VSIX; `npm exec -- vsce ls` lists the files selected for packaging.
 
+## Report integration
+
+`upstream/hooks/band/board.ts` and `logo.ts` are verbatim assets tracked by `upstream.json`. The updater already covers the `upstream/` tree. Esbuild bundles both files into the extension. `src/page.ts` obtains the original stylesheet from `boardHtml`, adds navigation and export controls to the embedded Board, and exports its standalone document unchanged. The other two reports share that stylesheet. Review new upstream scripts and markup with each update. `test/unit/reports.test.cjs` checks the adapter, original output, offline payload and benchmark format.
+
+For a manual smoke test, open a disposable folder with both shortcut formats. Switch between dark and light themes and check the status icon. Open each report with the mode set to Off. Select a Gain metric, filter Debt, open a source location, edit and refresh. Load a sample Band CSV with no private data. Save each page and test its controls offline. Check narrow editor widths.
+
 ## Manual Release
 
 Marketplace publication requires ownership of publisher `Finch13` and release credentials. No publishing credential is needed by CI or the updater. Before release, review the pinned upstream diff, pass CI, and run live Copilot checks for the extension and plugin in a supported VS Code profile. Update the VSIX `package.json` version and Agent Plugin `plugin.json` version together. Publish the VSIX and distribute/update the Agent Plugin as separate artifacts; neither is published automatically by the updater workflow.

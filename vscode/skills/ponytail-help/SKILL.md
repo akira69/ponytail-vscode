@@ -20,6 +20,12 @@ Click the Ponytail status-bar item or run **Ponytail: Set Mode** from the Comman
 
 Slash-skill invocations and chat messages do not change the extension's saved mode. If asked to change it in chat, explain the status-bar or Command Palette control; do not claim the setting changed.
 
+## Reports
+
+Use the bottom Ponytail menu or **Ponytail: Modes and Reports**. Gain compares published benchmark results. Debt scans saved files in the first folder for marked shortcuts. Filter by file or missing trigger, open the source, and refresh after edits. Claude Board opens existing Ponytail Band CSV files that you select. Opening a report leaves the saved mode unchanged.
+
+**Export HTML** saves all entries in the selected report, even when filtered. Review comments and session names before sharing. The exported reports work offline.
+
 ## Skills
 
 Use `/ponytail` for the core guidance, `/ponytail-review` for a change review, `/ponytail-audit` for a repository audit, `/ponytail-debt` for shortcut tracking, `/ponytail-gain` for the upstream benchmark summary, and `/ponytail-help` for this reference. Benchmark figures are upstream measurements, not savings measured in this extension.

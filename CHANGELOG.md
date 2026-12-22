@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Choose a guidance mode or report from the bottom Ponytail menu. Light themes use the thicker original outline. Dark themes use a filled face with outlined hair and ponytail.
+- Compare published Gain metrics and explore workspace Debt with search, file filters, missing triggers and links to source lines.
+- Open the original upstream Claude Board with selected Band CSV ledgers. Export any report as interactive offline HTML.
+- Track the upstream Board renderer and logo with the existing release checks. The integration remains pinned to Ponytail 5.4.0.
+
 ## 0.1.6
 
 - Update to Ponytail 5.4.0 with improved review guidance and the manual-only `/ponytail-task-to-pr` skill.
