@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Switch between Gain, Debt and Sessions from one sidebar with the high-resolution Ponytail icon. Narrow windows show the controls at the top.
+- Compare benchmark savings and shortcut proportions with glowing bars. The Sessions report keeps its original time-series charts and project filters.
+- Save a combined offline dashboard after opening Debt and Sessions. Export HTML still saves one report at a time.
+- Reuse selected Band ledgers within a panel and follow the VS Code theme on all three pages.
+
 ## 0.2.0
 
 - Choose a guidance mode or report from the bottom Ponytail menu. Light themes use the thicker original outline. Dark themes use a filled face with outlined hair and ponytail.

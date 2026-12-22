@@ -3,13 +3,11 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { tasksFrom } from '../upstream/hooks/band/board';
 import { scanDebt } from './debt';
-import { type Report, reportHtml } from './page';
-
-const titles = { gain: 'Gain', debt: 'Debt', board: 'Claude Board' };
+import { type Dashboard, type Report, reportHtml, titles } from './page';
 
 async function chooseBoard(): Promise<Report | undefined> {
   const files = await vscode.window.showOpenDialog({
-    title: 'Select Ponytail Band session ledgers', filters: { 'Ponytail ledgers': ['csv'] }, canSelectMany: true,
+    title: 'Select Ponytail Band CSV files from Claude Code', filters: { 'Ponytail ledgers': ['csv'] }, canSelectMany: true,
   });
   if (!files?.length) return;
   const tasks = [];
@@ -25,10 +23,11 @@ async function chooseBoard(): Promise<Report | undefined> {
   return { kind: 'board', tasks, now: Date.now() };
 }
 
-async function save(root: string, report: Report) {
+async function save(root: string, report: Report | Dashboard) {
   const file = await vscode.window.showSaveDialog({
-    defaultUri: vscode.Uri.file(join(homedir(), `ponytail-${report.kind}.html`)), filters: { HTML: ['html'] },
-    title: report.kind === 'gain' ? 'Export Gain' : 'Export all report entries, including names and comments',
+    defaultUri: vscode.Uri.file(join(homedir(), `ponytail-${report.kind === 'board' ? 'sessions' : report.kind}.html`)), filters: { HTML: ['html'] },
+    title: report.kind === 'dashboard' ? 'Export Gain, all Debt comments and all selected Claude sessions' :
+      report.kind === 'gain' ? 'Export Gain' : 'Export all report entries, including names and comments',
   });
   if (!file) return;
   if (!file.path.toLowerCase().endsWith('.html')) throw new Error('Use an .html filename.');
@@ -39,10 +38,12 @@ async function save(root: string, report: Report) {
 export function registerReports(context: vscode.ExtensionContext) {
   let panel: vscode.WebviewPanel | undefined;
   let current: Report | undefined;
+  let debt: Dashboard['debt'] | undefined;
+  let board: Dashboard['board'] | undefined;
   let folder: vscode.WorkspaceFolder | undefined;
   let generation = 0;
 
-  async function show(kind: Report['kind']) {
+  async function show(kind: Report['kind'], reuse = false) {
     const request = ++generation;
     let report: Report | undefined;
     const workspace = vscode.workspace.workspaceFolders?.[0];
@@ -56,19 +57,29 @@ export function registerReports(context: vscode.ExtensionContext) {
       });
       if (ledger) report = { kind, ledger, workspace: workspace.name };
     } else if (kind === 'board') {
-      report = await chooseBoard();
+      report = reuse && board ? board : await chooseBoard();
     } else {
       report = { kind };
     }
     if (!report || request !== generation) return;
-    const html = reportHtml(context.extensionPath, report, true);
+    const html = reportHtml(context.extensionPath, report, true,
+      !!(debt || report.kind === 'debt') && !!(board || report.kind === 'board'));
     if (!panel) {
       panel = vscode.window.createWebviewPanel('ponytail.reports', 'Ponytail', vscode.ViewColumn.Active,
         { enableScripts: true, localResourceRoots: [] });
-      panel.onDidDispose(() => { generation++; panel = undefined; current = undefined; folder = undefined; });
+      panel.onDidDispose(() => {
+        generation++;
+        panel = undefined;
+        current = undefined;
+        folder = undefined;
+        debt = undefined;
+        board = undefined;
+      });
       panel.webview.onDidReceiveMessage(message => handle(message).catch(showError));
     }
     current = report;
+    if (report.kind === 'debt') debt = report;
+    if (report.kind === 'board') board = report;
     folder = workspace;
     panel.title = `Ponytail · ${titles[kind]}`;
     panel.webview.html = html;
@@ -78,7 +89,9 @@ export function registerReports(context: vscode.ExtensionContext) {
   async function handle(message: unknown) {
     if (!current) return;
     if (message === 'export') return save(context.extensionPath, current);
-    if (message === 'gain' || message === 'debt' || message === 'board') return show(message);
+    if (message === 'dashboard' && debt && board) return save(context.extensionPath, {kind:'dashboard', debt, board});
+    if (message === 'choose') return show('board');
+    if (message === 'gain' || message === 'debt' || message === 'board') return show(message, true);
     if (typeof message === 'number' && Number.isInteger(message) && current.kind === 'debt' && folder) {
       const marker = current.ledger.rows[message];
       if (!marker) return;
@@ -97,7 +110,7 @@ export function registerReports(context: vscode.ExtensionContext) {
       vscode.commands.registerCommand('ponytail.' + kind, () => show(kind).catch(showError))),
     vscode.workspace.onDidChangeWorkspaceFolders(() => {
       generation++;
-      if (current?.kind === 'debt') panel?.dispose();
+      if (debt || board) panel?.dispose();
     }),
     { dispose: () => { generation++; panel?.dispose(); } },
   );

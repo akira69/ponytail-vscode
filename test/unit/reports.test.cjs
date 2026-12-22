@@ -100,3 +100,34 @@ test('Claude export is the unmodified pinned Board and VS Code adds report contr
     assert.ok(html.includes(value), value);
   }
 });
+
+test('all editor reports share one sidebar and only offer a combined export when ready', () => {
+  for (const report of [{kind:'gain'}, {kind:'debt',workspace:'test',ledger:{rows:[],scanned:0}}, {kind:'board',tasks:[],now:123}]) {
+    const html = reportHtml(root, report, true);
+    assert.equal(html.match(/<aside class="side">/g)?.length, 1);
+    assert.equal(html.match(/data-view="/g)?.length, 3);
+    assert.ok(html.includes('data-view="' + report.kind + '" aria-current="page"'));
+    assert.ok(!html.includes('id="dashboard"'));
+    assert.ok(reportHtml(root, report, true, true).includes('id="dashboard"'));
+    assert.equal(html.includes('id="projects"'), report.kind === 'board');
+  }
+});
+
+test('combined offline dashboard includes both selected datasets and no editor actions', () => {
+  const debt = {kind:'debt',workspace:'demo',ledger:{rows:[],scanned:1}};
+  const board = {kind:'board',now:123,tasks:[]};
+  const html = reportHtml(root, {kind:'dashboard',debt,board}, false);
+  assert.equal(html.match(/data-view="/g)?.length, 3);
+  assert.match(html, /id="board-data"/);
+  assert.match(html, /id="projects"/);
+  assert.ok(html.includes("</svg>Sessions</button>"));
+  assert.ok(html.includes('<div class="crumb">Sessions /'));
+  assert.ok(!html.includes("Claude Board"));
+  assert.match(html, /id="report-data"/);
+  assert.match(html, /"workspace":"demo"/);
+  assert.match(html, /"savings"/);
+  assert.doesNotMatch(html, / style="/);
+  assert.match(html, /fill="white" fill-rule="nonzero"/);
+  assert.doesNotMatch(html, /id="(?:export|refresh|dashboard)"|<script[^>]+src=/);
+  assert.doesNotMatch(reportHtml(root, debt, false), /id="board-data"|"savings"|data-view="/);
+});
