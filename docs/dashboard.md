@@ -1,6 +1,6 @@
 # Ponytail dashboard
 
-[Download the interactive 90-day demo](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.3/ponytail-dashboard-90-days.html) and open it in a browser. The [0.2.3 VS Code extension](https://github.com/akira69/ponytail-vscode/releases/tag/v0.2.3) exported this dashboard from a fictional shop project. All usage records, model names and workspace comments are synthetic. Gain shows the published benchmark.
+[Download the interactive 90-day demo](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.4/ponytail-dashboard-90-days.html) and open it in a browser. The [0.2.3 VS Code extension](https://github.com/akira69/ponytail-vscode/releases/tag/v0.2.3) exported this dashboard from a fictional shop project. All usage records, model names and workspace comments are synthetic. Gain shows the published benchmark.
 
 [Inside VS Code](#inside-vs-code) · [Gain](#gain) · [Debt](#debt) · [Sessions](#sessions) · [Desktop](#desktop) · [Export](#export-from-vs-code)
 
@@ -56,4 +56,4 @@ On a larger screen the controls move to the left sidebar. The combined HTML exam
 2. Open **Sessions** in the same panel and select your Copilot JSONL file.
 3. Choose **Export dashboard** to save all three reports. To save one report, open it and choose **Export HTML**.
 
-The HTML includes all entries in the selected reports, even those hidden by filters or pagination. Check the full contents before sharing. Older exports contain their original rendering code. Export again with 0.2.3 to get the calendar fixes.
+The HTML includes all entries in the selected reports, even those hidden by filters or pagination. Check the full contents before sharing. Older exports contain their original rendering code. Export again with 0.2.3 or later to get the calendar fixes.

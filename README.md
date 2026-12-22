@@ -4,21 +4,21 @@
 
 Give GitHub Copilot a persistent coding style in VS Code. [DietrichGebert’s Ponytail](https://github.com/DietrichGebert/ponytail) encourages Copilot to reuse existing code, make the smallest complete change and test the logic that matters. The Ponytail status bar menu also opens **Gain**, **Debt** and **Sessions**.
 
-**VS Code extension 0.2.3** · [Release notes](https://github.com/akira69/ponytail-vscode/releases/tag/v0.2.3) · [Dashboard screenshots](docs/dashboard.md) · [Download the interactive HTML example](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.3/ponytail-dashboard-90-days.html)
+**VS Code extension 0.2.4** · [Release notes](https://github.com/akira69/ponytail-vscode/releases/tag/v0.2.4) · [Dashboard screenshots](https://github.com/akira69/ponytail-vscode/blob/v0.2.4/docs/dashboard.md) · [Download the interactive HTML example](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.4/ponytail-dashboard-90-days.html)
 
 Try the **90-day demo** in a browser without installing the extension or enabling telemetry. Explore 525 synthetic sessions across four fictional models and 64 marked shortcuts across 15 files. Gain uses the published benchmark.
 
-[![Ponytail Sessions in VS Code showing 30 days of synthetic token usage across four models](https://raw.githubusercontent.com/akira69/ponytail-vscode/main/docs/dashboard/vscode-dark.png)](docs/dashboard.md)
+[![Ponytail Sessions in VS Code showing 30 days of synthetic token usage across four models](https://raw.githubusercontent.com/akira69/ponytail-vscode/v0.2.4/docs/dashboard/vscode-dark.png)](https://github.com/akira69/ponytail-vscode/blob/v0.2.4/docs/dashboard.md)
 
 ## Get started
 
 1. Open VS Code **1.142.0 or later** with GitHub Copilot Chat available.
-2. [Download the 0.2.3 VSIX](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.3/ponytail-dietrichgebert-sync-0.2.3.vsix). In the Command Palette, run **Extensions: Install from VSIX…** and choose the downloaded file. The [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Finch13.ponytail-dietrichgebert-sync) has a separate release schedule.
+2. Install [Ponytail Copilot Sync from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Finch13.ponytail-dietrichgebert-sync). To install the GitHub build, [download the 0.2.4 VSIX](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.4/ponytail-dietrichgebert-sync-0.2.4.vsix), run **Extensions: Install from VSIX…** in the Command Palette and choose the downloaded file.
 3. Open a project. Click **Ponytail: FULL** in the bottom status bar or run **Ponytail: Modes and Reports**. Choose a mode and use Copilot Chat as usual.
 
-![Ponytail menu showing the four modes and three reports with Ultra selected](https://raw.githubusercontent.com/akira69/ponytail-vscode/main/docs/dashboard/picker.png)
+![Ponytail menu showing the four modes and three reports with Ultra selected](https://raw.githubusercontent.com/akira69/ponytail-vscode/v0.2.4/docs/dashboard/picker.png)
 
-**Upgrading to 0.2.3?** Re-export older HTML reports to pick up the time zone and daylight saving fixes. If you use the optional Agent Plugin, update it separately so its hook also recognizes saved modes when the folder path ends in a slash.
+**Upgrading from 0.2.3?** Version 0.2.4 refreshes the documentation, screenshots and demo links. Your settings and existing reports still work. For HTML exported before 0.2.3, export again to get the calendar fixes.
 
 ## Choose a mode
 
@@ -43,7 +43,7 @@ Choose a report from the Ponytail menu, then switch reports in the sidebar. In n
 | **Debt** | Marked shortcuts in saved files in the first workspace folder | Select **No trigger** to find decisions with no reminder about when to revisit them. Click a file and line to open the source. |
 | **Sessions** | A [Copilot usage file you select](#set-up-copilot-sessions) | Filter by model and period, compare tokens, model time and known AI credits, or save a share card. |
 
-[See both VS Code themes and the mobile and desktop reports](docs/dashboard.md)
+[See both VS Code themes and the mobile and desktop reports](https://github.com/akira69/ponytail-vscode/blob/v0.2.4/docs/dashboard.md)
 
 ### Track a shortcut in Debt
 
@@ -112,7 +112,7 @@ The hook requires Node.js on PATH and plugin hooks enabled in a trusted Copilot 
 
 ## Updates and attribution
 
-[akira69](https://github.com/akira69/ponytail-vscode) maintains this independent community integration under publisher `Finch13`. The original approach, prompts, skills and artwork come from [DietrichGebert’s Ponytail](https://github.com/DietrichGebert/ponytail). Extension 0.2.3 bundles upstream [Ponytail 5.4.0](https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0).
+[akira69](https://github.com/akira69/ponytail-vscode) maintains this independent community integration under publisher `Finch13`. The original approach, prompts, skills and artwork come from [DietrichGebert’s Ponytail](https://github.com/DietrichGebert/ponytail). Extension 0.2.4 bundles upstream [Ponytail 5.4.0](https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0).
 
 A daily workflow proposes upstream releases for review. Installed extensions use bundled guidance. Marketplace installations can use VS Code auto-update. To upgrade a GitHub installation, install the new VSIX. The optional plugin updates separately.
 
