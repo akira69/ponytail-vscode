@@ -120,6 +120,9 @@ test('combined offline dashboard includes both selected datasets and no editor a
   assert.equal(html.match(/data-view="/g)?.length, 3);
   assert.match(html, /id="board-data"/);
   assert.match(html, /id="projects"/);
+  assert.ok(html.includes("</svg>Sessions</button>"));
+  assert.ok(html.includes('<div class="crumb">Sessions /'));
+  assert.ok(!html.includes("Claude Board"));
   assert.match(html, /id="report-data"/);
   assert.match(html, /"workspace":"demo"/);
   assert.match(html, /"savings"/);

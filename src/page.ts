@@ -33,7 +33,7 @@ const icons = {
   debt: 'M4 6h16M4 12h12M4 18h8',
   board: 'M4 4h6v9H4zM14 4h6v5h-6zM4 17h6v3H4zM14 13h6v7h-6z',
 };
-export const titles = { gain: 'Gain', debt: 'Debt', board: 'Claude Board' };
+export const titles = { gain: 'Gain', debt: 'Debt', board: 'Sessions' };
 
 export function reportHtml(root: string, report: Report | Dashboard, embedded: boolean, canCombine = false) {
   const read = (file: string) => readFileSync(join(root, file), 'utf8');
@@ -74,6 +74,7 @@ export function reportHtml(root: string, report: Report | Dashboard, embedded: b
   if (sessions) {
     // Keep the inline SVG share logo and activity icons compatible with the nonce-only styles.
     return board.replace('<head>', '<head>' + csp).replace('<style>', `<style nonce="${nonce}">`)
+      .replace('<div class="crumb">Board /', '<div class="crumb">Sessions /')
       .replaceAll('style="fill-rule:nonzero;"', 'fill-rule="nonzero"')
       .replaceAll('style="fill:white;fill-rule:nonzero;"', 'fill="white" fill-rule="nonzero"')
       .replace('<i style="color:#5fe08a">', '<i class="pt-active">')

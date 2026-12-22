@@ -2,9 +2,9 @@
 
 ## 0.2.1
 
-- Switch between Gain, Debt and Claude Board from one sidebar with the high-resolution Ponytail icon. Narrow windows show the controls at the top.
-- Compare benchmark savings and shortcut proportions with glowing bars. Claude Board keeps its original time-series charts and project filters.
-- Save a combined offline dashboard after opening Debt and Claude Board. Export HTML still saves one report at a time.
+- Switch between Gain, Debt and Sessions from one sidebar with the high-resolution Ponytail icon. Narrow windows show the controls at the top.
+- Compare benchmark savings and shortcut proportions with glowing bars. The Sessions report keeps its original time-series charts and project filters.
+- Save a combined offline dashboard after opening Debt and Sessions. Export HTML still saves one report at a time.
 - Reuse selected Band ledgers within a panel and follow the VS Code theme on all three pages.
 
 ## 0.2.0

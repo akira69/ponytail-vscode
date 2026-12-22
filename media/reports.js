@@ -17,7 +17,7 @@
   } else if (id('appearance')) {
     id('appearance').onclick = () => theme(getComputedStyle(document.documentElement).colorScheme === 'light' ? 'dark' : 'light');
   }
-  if (!main) return; // Upstream runs the Claude Board view.
+  if (!main) return; // Upstream runs the Sessions view.
   const data = JSON.parse(id('report-data').textContent);
 
   function add(parent, tag, cls, text) {

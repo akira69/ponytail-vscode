@@ -7,7 +7,7 @@ import { type Dashboard, type Report, reportHtml, titles } from './page';
 
 async function chooseBoard(): Promise<Report | undefined> {
   const files = await vscode.window.showOpenDialog({
-    title: 'Select Ponytail Band session ledgers', filters: { 'Ponytail ledgers': ['csv'] }, canSelectMany: true,
+    title: 'Select Ponytail Band CSV files from Claude Code', filters: { 'Ponytail ledgers': ['csv'] }, canSelectMany: true,
   });
   if (!files?.length) return;
   const tasks = [];
@@ -25,7 +25,7 @@ async function chooseBoard(): Promise<Report | undefined> {
 
 async function save(root: string, report: Report | Dashboard) {
   const file = await vscode.window.showSaveDialog({
-    defaultUri: vscode.Uri.file(join(homedir(), `ponytail-${report.kind}.html`)), filters: { HTML: ['html'] },
+    defaultUri: vscode.Uri.file(join(homedir(), `ponytail-${report.kind === 'board' ? 'sessions' : report.kind}.html`)), filters: { HTML: ['html'] },
     title: report.kind === 'dashboard' ? 'Export Gain, all Debt comments and all selected Claude sessions' :
       report.kind === 'gain' ? 'Export Gain' : 'Export all report entries, including names and comments',
   });

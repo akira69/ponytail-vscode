@@ -3,7 +3,7 @@
   "displayName": "Ponytail Copilot Sync",
   "publisher": "Finch13",
   "version": "0.2.1",
-  "description": "Ponytail guidance for GitHub Copilot with persistent modes, interactive Gain and Debt reports, Claude Board and offline HTML export.",
+  "description": "Ponytail guidance for GitHub Copilot with persistent modes, interactive Gain, Debt and Sessions reports, and offline HTML export.",
   "homepage": "https://github.com/akira69/ponytail-vscode#readme",
   "repository": {
     "type": "git",
@@ -75,7 +75,7 @@
       },
       {
         "command": "ponytail.board",
-        "title": "Open Claude Board from CSV\u2026",
+        "title": "Open Sessions from CSV\u2026",
         "category": "Ponytail"
       }
     ],

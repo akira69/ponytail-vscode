@@ -29,17 +29,17 @@ Click the Ponytail status icon and choose a report. Your mode stays selected, ev
 |---|---|
 | **Gain** | Select lines of code, output tokens, cost or time to compare Ponytail with the published baseline. Check the pass rates alongside it. These are upstream Claude Code benchmark results. They cannot measure savings in your workspace. |
 | **Debt** | Review marked shortcuts in the first workspace folder. Search by path or comment, filter by file or **No trigger**, and click a line to open the source beside the report. Use **Refresh** after saving edits. |
-| **Claude Board** | Select one or more Ponytail Band CSV ledgers from Claude Code, usually in `~/.config/ponytail/band/`. This runs the original upstream Board locally with its project filters, charts and session history. Only the selected files are read. |
+| **Sessions** | Select one or more Ponytail Band CSV ledgers from Claude Code, usually in `~/.config/ponytail/band/`. This runs the original upstream Board locally with its project filters, charts and session history. Only the selected files are read. |
 
-**Export HTML** saves just the current report as an interactive offline page. The individual Claude Board export keeps the original upstream HTML and share card.
+**Export HTML** saves just the current report as an interactive offline page. The individual Sessions export keeps the original upstream HTML and share card.
 
-**Export dashboard** appears after opening both Debt and Claude Board in the same panel. It saves all three views in one offline file. It uses the last completed Debt scan and the selected Claude sessions. Use **Refresh** in Debt and **Change ledgers** in Claude Board to update them before exporting. Closing the panel clears those selections.
+**Export dashboard** appears after opening both Debt and Sessions in the same panel. It saves all three views in one offline file. It uses the last completed Debt scan and the selected Claude Code sessions. Use **Refresh** in Debt and **Change ledgers** in Sessions to update them before exporting. Closing the panel clears those selections.
 
 Both exports include all entries in the exported reports, even those hidden by filters. Review file names, comments and session details before sharing. Source navigation and refresh require VS Code.
 
 The Debt scan reads saved text files up to 2 MiB in the first filesystem folder, honoring nested `.gitignore` rules. It skips symlinks, binary files, `.git`, `node_modules` and `.vscode-test`. The report flags large files and inaccessible paths and stops at 2,000 markers. It shows up to 2,048 characters per note. It looks for `shortcut:` and older `ponytail:` comments after `//`, `#`, `/*`, `--` or `<!--`. Write `// shortcut: single process, add a queue when workers scale`. The first comma, semicolon or arrow separates the decision from its revisit trigger. This text scan can match examples in documentation and cannot infer whether the trigger is sufficient.
 
-The two new reports require no model, network access or Claude installation. The optional Claude Board needs existing Band ledgers, up to 8 MiB and 10,000 sessions per selection. VS Code does not record Copilot activity in them.
+Gain and Debt require no model, network access or Claude installation. The optional Sessions report needs existing Band ledgers, up to 8 MiB and 10,000 sessions per selection. VS Code does not record Copilot activity in them.
 
 ## Choose a mode
 
