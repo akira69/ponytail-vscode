@@ -17,7 +17,10 @@
   } else if (id('appearance')) {
     id('appearance').onclick = () => theme(getComputedStyle(document.documentElement).colorScheme === 'light' ? 'dark' : 'light');
   }
-  if (!main) return; // Upstream runs the Sessions view.
+  if (!main) {
+    if (host) host.postMessage('ready');
+    return;
+  }
   const data = JSON.parse(id('report-data').textContent);
 
   function add(parent, tag, cls, text) {
@@ -66,7 +69,7 @@
   }
 
   function gain(data) {
-    heading('Gain', 'Benchmark gains', 'Ponytail 5 · Claude Code ' + data.study);
+    heading('Gain', 'Benchmark gains', 'Ponytail 5 · Published ' + data.study);
     const kpis = add(main, 'div', 'kpis');
     const colors = ['sky', 'mint', 'gold', 'pink'];
     const cards = data.savings.map((m, i) =>

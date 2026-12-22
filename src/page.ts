@@ -5,7 +5,7 @@ import { boardHtml, type Task } from '../upstream/hooks/band/board';
 import type { Ledger } from './debt';
 
 export type Report = { kind: 'gain' } | { kind: 'debt'; workspace: string; ledger: Ledger } |
-  { kind: 'board'; tasks: Task[]; now: number };
+  { kind: 'board'; tasks: Task[]; now: number; skipped: number };
 
 // Keep the numbers tied to the checked-in scoreboard. Stop on an upstream format change.
 export function benchmark(source: string) {
@@ -35,18 +35,70 @@ const icons = {
 };
 export const titles = { gain: 'Gain', debt: 'Debt', board: 'Sessions' };
 
+function icon(path: string) {
+  return `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+function action(id: string, label: string, path: string) {
+  return `<button class="nav-item" id="${id}">${icon(path)}${label}</button>`;
+}
+
+// Adapt only the pinned template. Insert the user data afterwards so labels cannot mutate it.
+function copilotBoard(report: Dashboard['board'], embedded: boolean) {
+  const source = boardHtml([], report.now);
+  const emptyData = JSON.stringify({ now: report.now, tasks: [] });
+  if (!source.includes("return n === null ? 'Unknown' : '$'") ||
+      !source.includes('var names = Array.from') || !source.includes('  render()\n})()') ||
+      !source.includes('id="board-data">' + emptyData)) {
+    throw new Error('The upstream session template changed. Review the Copilot adapter.');
+  }
+  const live = embedded ? `
+    window.addEventListener('message', function (e) {
+      if (e.data?.kind !== 'board') return
+      tasks = e.data.tasks
+      now = e.data.now
+      names = Array.from(new Set(tasks.map(function(t) { return t.project })))
+      if (!names.includes(state.project)) state.project = ''
+      render()
+      sourceNote(e.data)
+    })` : '';
+  const note = `function sourceNote(data) {
+    byId('pt-source').textContent = 'VS Code Copilot · ${embedded ? 'Auto-refresh' : 'Snapshot'} · ' +
+      new Date(data.now).toLocaleString() + (data.skipped ? ' · Skipped records: ' + data.skipped : '') +
+      (data.tasks.some(t => t.cost === null) ? ' · Credits unavailable for some or all sessions' : '')
+  }
+  sourceNote(D)
+  ${live}
+  render()`;
+  return source
+    .replace('ponytail board</title>', 'Ponytail · Sessions</title>')
+    .replace('<p id="subtitle"></p>', '<p id="subtitle"></p><p id="pt-source" aria-live="polite"></p>')
+    .replace(/<footer>.*?<\/footer>/, '<footer>VS Code Copilot · Tokens include input and output. Model time sums request durations. Credits include only sessions with complete usage data. No dollar amounts are estimated.</footer>')
+    .replace('measured in Claude Code', 'VS Code Copilot')
+    .replaceAll('Agent time', 'Model time').replaceAll('agent time', 'model time')
+    .replaceAll('Known cost', 'Known AI credits').replaceAll('>Cost<', '>Credits<')
+    .replace('Average per priced session', 'Average credits per known session')
+    .replace('No known prices', 'No reported credits')
+    .replace(/function money\(n\) \{[^\n]+/, "function money(n) { return n === null ? 'Unknown' : n.toLocaleString('en-US', { maximumFractionDigits: 6 }) }")
+    .replace('>Projects<', '>Models<').replaceAll('All projects', 'All models')
+    .replace("plural(projects.length, 'project')", "plural(projects.length, 'model')")
+    .replace('Turns</th>', 'Calls</th>')
+    .replace('No sessions yet. The band records a session after its first turn.', 'Waiting for completed Copilot chat calls with token usage.')
+    .replace('  render()\n})()', () => '  ' + note + '\n})()')
+    .replace(emptyData, () => JSON.stringify(report).replace(/</g, '\\u003c'));
+}
+
 export function reportHtml(root: string, report: Report | Dashboard, embedded: boolean, canCombine = false) {
   const read = (file: string) => readFileSync(join(root, file), 'utf8');
   const combined = report.kind === 'dashboard';
   const sessions = combined ? report.board : report.kind === 'board' ? report : undefined;
-  const board = sessions ? boardHtml(sessions.tasks, sessions.now) : boardHtml([], 0);
+  const board = sessions ? copilotBoard(sessions, embedded) : boardHtml([], 0);
   const style = /<style>([\s\S]*?)<\/style>/.exec(board)?.[1];
   const brand = /<div class="brand">.*?<\/div>/.exec(board)?.[0];
   if (!style?.includes('.kpis{') || !brand || !board.includes('<aside class="side">' + brand) ||
       !board.includes('<main>') || !board.includes('<script>') || !board.includes('id="projects"')) {
     throw new Error('Ponytail Board markup changed. Review the dashboard adapter.');
   }
-  if (report.kind === 'board' && !embedded) return board;
 
   const nonce = randomBytes(18).toString('base64');
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">`;
@@ -54,17 +106,17 @@ export function reportHtml(root: string, report: Report | Dashboard, embedded: b
   const current = combined ? 'gain' : report.kind;
   const nav = (Object.keys(titles) as Report['kind'][]).map(kind => {
     if (!embedded && !combined && current !== kind) return '';
-    const label = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[kind]}"/></svg>${titles[kind]}`;
+    const label = icon(icons[kind]) + titles[kind];
     if (!embedded && !combined) return `<span class="nav-item on">${label}</span>`;
     return `<button data-view="${kind}" ${current === kind ? 'aria-current="page" class="nav-item on"' : 'class="nav-item"'}>${label}</button>`;
   }).join('');
   const sidebar = `<div class="brand"><img width="56" height="56" alt="" src="data:image/png;base64,${logo}">Ponytail</div>
     <div class="side-label pt-label">${embedded || combined ? 'Reports' : 'Offline report'}</div><nav aria-label="Reports" class="pt-nav">${nav}</nav>
     ${embedded ? `<div class="pt-actions">
-      ${current === 'debt' ? '<button class="btn" id="refresh">Refresh</button>' : ''}
-      ${current === 'board' ? '<button class="btn" id="choose">Change ledgers</button>' : ''}
-      <button class="btn" id="export">Export HTML</button>
-      ${canCombine ? '<button class="btn" id="dashboard">Export dashboard</button>' : ''}</div>` : ''}`;
+      ${current === 'debt' ? action('refresh', 'Refresh', 'M20 4v6h-6M20 10a8 8 0 1 0-.7 6') : ''}
+      ${current === 'board' ? action('choose', 'Change usage file', 'M3 18V5h6l2 2h9v4M3 19h15l4-8H7z') : ''}
+      ${action('export', 'Export HTML', 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')}
+      ${canCombine ? action('dashboard', 'Export dashboard', 'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5') : ''}</div>` : ''}`;
   const css = `<style nonce="${nonce}">${read('media/reports.css')}</style>`;
   const script = `<script nonce="${nonce}">${read('media/reports.js')}</script>`;
   const gain = () => benchmark(read('vscode/skills/ponytail-gain/SKILL.md'));
@@ -80,7 +132,7 @@ export function reportHtml(root: string, report: Report | Dashboard, embedded: b
       .replace('<i style="color:#5fe08a">', '<i class="pt-active">')
       .replace('<i style="color:#ffd166">', '<i class="pt-streak">')
       .replace('<script>', `<script nonce="${nonce}">`).replace('</head>', () => css + '</head>')
-      .replace('<body>', `<body class="pt ${combined ? 'combined' : 'editor'}">`)
+      .replace('<body>', `<body class="pt ${combined ? 'combined' : embedded ? 'editor' : 'snapshot'}">`)
       .replace(brand, () => sidebar).replace('<main>', () => content + '<main id="board">')
       .replace('</body>', () => script + '</body>');
   }

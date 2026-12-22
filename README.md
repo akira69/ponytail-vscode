@@ -23,23 +23,35 @@ No separate Ponytail API key or service is required. Copilot has its own access 
 
 ## Open a report
 
-Click the Ponytail status icon and choose a report. Your mode stays selected, even when Ponytail is Off. Use the sidebar to move between reports. In narrow windows, the same controls appear across the top. [Preview the dashboard](https://github.com/akira69/ponytail-vscode/blob/v0.2.1/docs/dashboard.md).
+Click the Ponytail status icon and choose a report. Your mode stays selected, even when Ponytail is Off. Use the sidebar to move between reports. In narrow windows, the same controls appear across the top. [Preview the dashboard](https://github.com/akira69/ponytail-vscode/blob/v0.2.2/docs/dashboard.md).
 
 | Report | What you can do |
 |---|---|
 | **Gain** | Select lines of code, output tokens, cost or time to compare Ponytail with the published baseline. Check the pass rates alongside it. These are upstream Claude Code benchmark results. They cannot measure savings in your workspace. |
 | **Debt** | Review marked shortcuts in the first workspace folder. Search by path or comment, filter by file or **No trigger**, and click a line to open the source beside the report. Use **Refresh** after saving edits. |
-| **Sessions** | Select one or more Ponytail Band CSV ledgers from Claude Code, usually in `~/.config/ponytail/band/`. This runs the original upstream Board locally with its project filters, charts and session history. Only the selected files are read. |
+| **Sessions** | Select the Copilot OpenTelemetry JSONL file from VS Code. Inspect calls grouped by conversation and model. Ponytail refreshes when the file changes. |
 
-**Export HTML** saves just the current report as an interactive offline page. The individual Sessions export keeps the original upstream HTML and share card.
+**Export HTML** saves just the current report as an interactive offline page. Sessions exports are snapshots with the share card.
 
-**Export dashboard** appears after opening both Debt and Sessions in the same panel. It saves all three views in one offline file. It uses the last completed Debt scan and the selected Claude Code sessions. Use **Refresh** in Debt and **Change ledgers** in Sessions to update them before exporting. Closing the panel clears those selections.
+**Export dashboard** appears after opening both Debt and Sessions in the same panel. It saves all three views in one offline file. It uses the last completed Debt scan and the current Copilot sessions. Use **Refresh** in Debt and **Change usage file** in Sessions to update them before exporting. Closing the panel clears those selections.
 
 Both exports include all entries in the exported reports, even those hidden by filters. Review file names, comments and session details before sharing. Source navigation and refresh require VS Code.
 
 The Debt scan reads saved text files up to 2 MiB in the first filesystem folder, honoring nested `.gitignore` rules. It skips symlinks, binary files, `.git`, `node_modules` and `.vscode-test`. The report flags large files and inaccessible paths and stops at 2,000 markers. It shows up to 2,048 characters per note. It looks for `shortcut:` and older `ponytail:` comments after `//`, `#`, `/*`, `--` or `<!--`. Write `// shortcut: single process, add a queue when workers scale`. The first comma, semicolon or arrow separates the decision from its revisit trigger. This text scan can match examples in documentation and cannot infer whether the trigger is sufficient.
 
-Gain and Debt require no model, network access or Claude installation. The optional Sessions report needs existing Band ledgers, up to 8 MiB and 10,000 sessions per selection. VS Code does not record Copilot activity in them.
+Gain and Debt work without telemetry. Sessions requires a local Copilot file. See the setup below.
+
+### Set up Copilot Sessions
+
+1. In VS Code User Settings, find **Agent Host OTel**. If your organization allows it, enable `chat.agentHost.otel.enabled`, set `chat.agentHost.otel.exporterType` to `file` and set `chat.agentHost.otel.outfile` to a private absolute path ending in `.jsonl` outside your repository. Keep `chat.agentHost.otel.captureContent` off. For the older Local harness, use the equivalent `github.copilot.chat.otel.*` settings. Follow the [VS Code OpenTelemetry guide](https://code.visualstudio.com/docs/agents/guides/monitoring-agents) for your runtime. These settings affect where VS Code sends telemetry. Check your existing configuration before changing it.
+2. Start a new Copilot conversation. Once VS Code has written the file, click **Ponytail → Sessions** and select it. The extension leaves your settings alone. It checks for changes every three seconds while the report panel is open. Use **Change usage file** to switch files. Closing the panel forgets the selection.
+3. Use a file of at most 32 MiB and 10,000 sessions. Rotate large files. The dashboard shows the latest successful snapshot if a read fails. A partially written record can appear as skipped until VS Code finishes it.
+
+Sessions counts completed `chat` spans with both input and output tokens. Repeated trace and span IDs count once. Records are grouped by conversation when available, otherwise by trace, and assigned to the first call's day. Model time adds call durations, including overlapping calls. Known AI credits count sessions where every call supplied `github.copilot.nano_aiu`. Missing data can make totals incomplete. These figures do not determine your bill.
+
+In a Remote SSH window, select the file on the machine where the Copilot runtime writes it. Ponytail uses the VS Code filesystem for the selected URI. It does not copy telemetry between machines or combine separate files.
+
+The original JSONL file can contain sensitive metadata. Keep it private. The dashboard uses generic session names and model names. It leaves out raw identifiers, paths, prompts and responses. The standalone export stops updating. A combined export also contains workspace Debt entries.
 
 ## Choose a mode
 

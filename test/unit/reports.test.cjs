@@ -6,15 +6,15 @@ const { test } = require('node:test');
 const { buildSync } = require('esbuild');
 const root = path.resolve(__dirname, '../..');
 
-function bundled(entry) {
-  const { outputFiles } = buildSync({ entryPoints: [entry], write: false, bundle: true, platform: 'node', format: 'cjs' });
+function bundled(entry, load = require) {
+  const { outputFiles } = buildSync({ entryPoints: [entry], external: ['vscode'], write: false, bundle: true, platform: 'node', format: 'cjs' });
   const result = { exports: {} };
-  require('node:vm').runInThisContext('(function(module, require){' + outputFiles[0].text + '\n})')(result, require);
+  require('node:vm').runInThisContext('(function(module, require){' + outputFiles[0].text + '\n})')(result, load);
   return result.exports;
 }
 const { scanDebt } = bundled('src/debt.ts');
 const { reportHtml, benchmark } = bundled('src/page.ts');
-const { tasksFrom, boardHtml } = bundled('upstream/hooks/band/board.ts');
+const { copilotUsage } = bundled('src/copilot.ts');
 
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-reports-'));
@@ -90,16 +90,6 @@ test('HTML export embeds only the selected dataset and safely represents comment
   assert.doesNotMatch(html, /<script[^>]+src=/);
 });
 
-test('Claude export is the unmodified pinned Board and VS Code adds report controls', () => {
-  const tasks = tasksFrom('key,cost_usd,started,turns,agent_minutes,tokens_total,name,project\na,0.5,2026-10-02,2,10,40,"a, b",example');
-  assert.equal(tasks[0].name, 'a, b');
-  const data = {kind:'board', tasks, now:12345};
-  assert.equal(reportHtml(root, data, false), boardHtml(tasks, data.now));
-  const html = reportHtml(root, data, true);
-  for (const value of ['id="board-data"', 'id="share"', 'id="stream"', 'data-view="debt"', '<script nonce=']) {
-    assert.ok(html.includes(value), value);
-  }
-});
 
 test('all editor reports share one sidebar and only offer a combined export when ready', () => {
   for (const report of [{kind:'gain'}, {kind:'debt',workspace:'test',ledger:{rows:[],scanned:0}}, {kind:'board',tasks:[],now:123}]) {
@@ -107,8 +97,9 @@ test('all editor reports share one sidebar and only offer a combined export when
     assert.equal(html.match(/<aside class="side">/g)?.length, 1);
     assert.equal(html.match(/data-view="/g)?.length, 3);
     assert.ok(html.includes('data-view="' + report.kind + '" aria-current="page"'));
+    assert.match(html, /<button class="nav-item" id="export"><svg[^>]*aria-hidden="true".*<\/svg>Export HTML<\/button>/);
     assert.ok(!html.includes('id="dashboard"'));
-    assert.ok(reportHtml(root, report, true, true).includes('id="dashboard"'));
+    assert.match(reportHtml(root, report, true, true), /<button class="nav-item" id="dashboard">.*Export dashboard<\/button>/);
     assert.equal(html.includes('id="projects"'), report.kind === 'board');
   }
 });
@@ -130,4 +121,107 @@ test('combined offline dashboard includes both selected datasets and no editor a
   assert.match(html, /fill="white" fill-rule="nonzero"/);
   assert.doesNotMatch(html, /id="(?:export|refresh|dashboard)"|<script[^>]+src=/);
   assert.doesNotMatch(reportHtml(root, debt, false), /id="board-data"|"savings"|data-view="/);
+});
+
+function call(id, attributes = {}) {
+  return {
+    traceId: 'trace', spanId: id, startTime: 1735776000000, endTime: 1735776001000,
+    attributes: {'gen_ai.operation.name':'chat', 'gen_ai.usage.input_tokens':100,
+      'gen_ai.usage.output_tokens':20, 'gen_ai.response.model':'gpt-5', ...attributes},
+  };
+}
+
+test('Copilot counts unique chat calls, using parent spans only to group conversations', () => {
+  const one = call('a', {'github.copilot.nano_aiu':1250000000, 'gen_ai.input.messages':'private input'});
+  const two = {...call('b', {'gen_ai.conversation.id':'private id','github.copilot.nano_aiu': '250000000'}),
+    traceId:'other', startTime:[1735776000,0], endTime:[1735776001,0]};
+  const parent = call('c', {'gen_ai.operation.name':'invoke_agent','gen_ai.conversation.id':'private id'});
+  const result = copilotUsage([one,one,two,parent].map(x=>JSON.stringify(x)).join('\n'));
+  assert.equal(result.tasks.length,1);
+  const [session] = result.tasks;
+  assert.equal(session.tokens,240);
+  assert.equal(session.cost,1.5);
+  assert.equal(session.agentMinutes,2/60);
+  assert.equal(session.turns,2);
+  assert.doesNotMatch(JSON.stringify(result),/private|trace/);
+});
+
+test('Copilot handles incomplete appends, missing counters, unrelated events and missing credits', () => {
+  const valid = call('a');
+  const invalid = call('b', {'gen_ai.usage.output_tokens': -1});
+  const result = copilotUsage([valid,invalid, null, {type:'metric'}, call('c', {'github.copilot.nano_aiu': 100})]
+    .map(x=>JSON.stringify(x)).join('\n')+'\n{"unfinished"');
+  assert.equal(result.tasks[0].tokens,240);
+  assert.equal(result.tasks[0].cost,null);
+  assert.equal(result.skipped,2);
+  assert.equal(copilotUsage('').tasks.length,0);
+});
+
+test('Sessions uses the pinned renderer with Copilot labels and a static offline snapshot', () => {
+  const usage = copilotUsage(JSON.stringify(call('a',{'gen_ai.input.messages':'private input'})));
+  const data = {kind:'board', ...usage, now:new Date(2026, 11, 22, 12).getTime()};
+  for (const embedded of [false,true]) {
+    const html = reportHtml(root,data,embedded);
+    for (const text of ['id="board-data"','id="share"','id="stream"','Known AI credits','VS Code Copilot','All models']) {
+      assert.ok(html.includes(text),text);
+    }
+    assert.equal(html.includes('Change usage file'),embedded);
+    assert.equal(html.includes('Auto-refresh'),embedded);
+    assert.match(html, /Local board<br>2026-12-22/);
+    assert.ok(!html.includes('private input') && !html.includes('Claude Code') && !html.includes('Known cost'));
+    assert.match(html,/\bCredits<\/th>/);
+  }
+});
+
+test('Sessions polls the selected remote URI and ignores late replies after closing', async t => {
+  const uri = {scheme:'vscode-remote',authority:'ssh-remote+devbox',path:'/workspace/test.jsonl'};
+  const commands = new Map();
+  const messages = [];
+  let tick, close, receive, reads = 0, version = 1, finish;
+  const panel = {
+    webview: {
+      onDidReceiveMessage(handler) { receive = handler; },
+      async postMessage(data) { messages.push(data); },
+    },
+    onDidDispose(handler) { close = handler; },
+    reveal() {},
+  };
+  const vscode = {
+    commands:{ registerCommand(name,handler) { commands.set(name,handler); } },
+    window:{ showOpenDialog:async () => [uri], createWebviewPanel:()=>panel, showErrorMessage:assert.fail },
+    ViewColumn:{Active:1},
+    workspace:{
+      onDidChangeWorkspaceFolders() {},
+      fs:{
+        async stat(file) { assert.equal(file,uri); return {size:512,mtime:version}; },
+        async readFile(file) {
+          assert.equal(file,uri);
+          reads++;
+          if (version === 3) await new Promise(resolve=>{finish=resolve;});
+          return Buffer.from(JSON.stringify(call('a',{'gen_ai.usage.input_tokens':version * 100})));
+        },
+      },
+    },
+  };
+  const { registerReports } = bundled('src/reports.ts', name => name === 'vscode' ? vscode : require(name));
+  const timer = {};
+  t.mock.method(global,'setInterval',(callback,delay)=>{assert.equal(delay,3000);tick=callback;return timer;});
+  const clear = t.mock.method(global,'clearInterval',handle=>assert.equal(handle,timer));
+  registerReports({extensionPath:root,subscriptions:[]});
+  await commands.get('ponytail.board')();
+  await receive('ready');
+  assert.equal(messages[0].tasks[0].tokens,120);
+  await tick();
+  assert.equal(reads,1);
+  version++;
+  await tick();
+  assert.equal(messages[1].tasks[0].tokens,220);
+  version++;
+  const pending = tick();
+  await new Promise(resolve=>setImmediate(resolve));
+  close();
+  finish();
+  await pending;
+  assert.equal(messages.length,2);
+  assert.equal(clear.mock.callCount(),1);
 });

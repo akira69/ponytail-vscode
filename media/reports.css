@@ -7,9 +7,8 @@ body {padding:0}
 .pt-nav,.pt-actions {display:grid;gap:5px}
 .pt-nav .nav-item {font-weight:500;padding:10px 12px}
 .pt-nav .on svg {color:var(--sky)}
-.pt-actions {padding:16px 0;border-block:1px solid var(--line);margin:12px 0}
-.pt #export {background:var(--text);color:var(--bg);font-weight:600}
-.pt #export:hover {opacity:.85}
+.pt-actions {padding:10px 0;border-top:1px solid var(--line);margin-top:8px;font-size:13px;gap:2px}
+.pt-actions .nav-item {padding:8px 12px}
 .pt #appearance {margin-top:auto}
 .pt.editor .side-foot,.combined:not(.show-board) :is(#projects,.side-label:not(.pt-label),.foot-text,.foot-sep) {display:none}
 .pt .nav-item {min-width:0;max-width:100%}
@@ -40,13 +39,13 @@ body {padding:0}
   .pt .pt-nav {order:1;width:100%}
   .pt-nav .nav-item {flex:auto;justify-content:center;gap:6px;padding:10px 6px}
   .pt-actions {margin:0 0 0 auto;padding:0;border:none}
-  .pt-actions .btn {padding:8px}
+  .pt-actions .nav-item {padding:8px;gap:6px}
   .pt #appearance {margin:0 0 0 auto}
   .pt #projects {order:2;max-width:100%;width:100%}
 }
 @media(max-width:560px){
   .pt .pt-actions {order:3;width:100%;margin:0}
-  .pt-actions .btn {flex:auto}
+  .pt-actions .nav-item {flex:auto;justify-content:center;min-height:44px}
   .pt .pt-nav {font-size:13px}
   .pt .pt-nav .nav-item {min-height:44px}
   .pt .seg button {padding:7px 9px}
@@ -105,3 +104,5 @@ button:focus-visible,.search:focus-within {outline:2px solid var(--vscode-focusB
   .debt .heat:last-child {max-height:280px;grid-row:1}
 }
 @media(forced-colors:active){.pt-track>div {background:Highlight}.report [aria-pressed=true] {outline:2px solid Highlight}}
+#board .list :is(th,td):last-child {display:none}
+#pt-source {font-size:12px}
