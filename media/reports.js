@@ -1,23 +1,24 @@
 (() => {
   const host = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
   const id = key => document.getElementById(key);
-  for (const button of document.querySelectorAll('[data-view]')) {
-    button.onclick = () => host.postMessage(button.dataset.view);
-  }
-  if (host) id('export').onclick = () => host.postMessage('export');
-  if (id('refresh')) id('refresh').onclick = () => host.postMessage('debt');
   const main = id('report');
-  if (!main) return; // Upstream runs the Claude Board view.
-
-  const data = JSON.parse(id('report-data').textContent);
+  const nav = document.querySelectorAll('[data-view]');
   const theme = value => { document.documentElement.dataset.theme = value; };
   if (host) {
+    for (const el of nav) {
+      el.onclick = () => { if (!el.hasAttribute('aria-current')) host.postMessage(el.dataset.view); };
+    }
+    for (const action of ['export', 'dashboard', 'refresh', 'choose']) {
+      if (id(action)) id(action).onclick = () => host.postMessage(action === 'refresh' ? 'debt' : action);
+    }
     const sync = () => theme(/light/i.test(document.body.dataset.vscodeThemeKind || document.body.className) ? 'light' : 'dark');
     sync();
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-vscode-theme-kind'] });
-  } else {
+  } else if (id('appearance')) {
     id('appearance').onclick = () => theme(getComputedStyle(document.documentElement).colorScheme === 'light' ? 'dark' : 'light');
   }
+  if (!main) return; // Upstream runs the Claude Board view.
+  const data = JSON.parse(id('report-data').textContent);
 
   function add(parent, tag, cls, text) {
     const el = document.createElement(tag);
@@ -42,28 +43,34 @@
     const track = add(row, 'div', 'pt-track');
     add(track, 'div', '').style.width = percent + '%';
   }
-  function heading(title, caption) {
+  function heading(section, title, caption) {
     const top = add(main, 'div', 'top');
     const titleBlock = add(top, 'div', '');
+    add(titleBlock, 'div', 'crumb', 'Reports / ' + section);
     add(titleBlock, 'h1', '', title);
     add(titleBlock, 'p', '', caption);
     return top;
   }
-  function tile(parent, name, count, text, color, action) {
+  function tile(parent, name, count, text, color, share, action) {
     const node = add(parent, action ? 'button' : 'div', 'card kpi ' + color);
     if (action) node.onclick = action;
     add(node, 'div', 'kpi-label', name);
     add(node, 'div', 'kpi-value num', count);
     add(node, 'div', 'kpi-note', text);
+    if (share !== null) {
+      const meter = add(node, 'div', 'pt-meter');
+      meter.setAttribute('aria-hidden', 'true');
+      add(meter, 'div', '').style.width = share + '%';
+    }
     return node;
   }
 
-  function gain() {
-    heading('Benchmark gains', 'Ponytail 5 · Claude Code ' + data.study);
+  function gain(data) {
+    heading('Gain', 'Benchmark gains', 'Ponytail 5 · Claude Code ' + data.study);
     const kpis = add(main, 'div', 'kpis');
     const colors = ['sky', 'mint', 'gold', 'pink'];
     const cards = data.savings.map((m, i) =>
-      tile(kpis, m.label, '−' + m.saved + '%', m.share + '% of baseline', colors[i], () => compare(i)));
+      tile(kpis, m.label, '−' + m.saved + '%', m.share + '% of baseline', colors[i], m.saved, () => compare(i)));
     const grid = add(main, 'div', 'pt-grid');
     const chart = add(grid, 'section', 'card heat');
     const quality = add(grid, 'section', 'card heat');
@@ -99,19 +106,20 @@
     add(main, 'footer', '', 'Source · Ponytail 5 agentic benchmark, October 2026. Figures use the geometric mean of task medians. 18 tasks had hidden checks. “pp” means percentage points. These results describe the benchmark only.');
   }
 
-  function debt() {
+  function debt(data) {
     const { rows, scanned, skipped, truncated } = data.ledger;
     const missing = rows.filter(row => !row.trigger).length;
-    heading('Technical debt', data.workspace + ' · ' + scanned.toLocaleString() + ' saved text files scanned');
+    heading('Debt', 'Technical debt', data.workspace + ' · ' + scanned.toLocaleString() + ' saved text files scanned');
     if (truncated || skipped) add(main, 'p', 'alert', 'Partial results · ' +
       (truncated ? 'First 2,000 markers. ' : '') + (skipped ? 'Large files or inaccessible paths skipped · ' + skipped : ''));
     const counts = new Map();
     for (const row of rows) counts.set(row.file, (counts.get(row.file) || 0) + 1);
     const kpis = add(main, 'div', 'kpis');
-    tile(kpis, 'Shortcuts', rows.length, 'Marked decisions', 'sky');
-    tile(kpis, 'With trigger', rows.length - missing, 'Revisit point recorded', 'mint');
-    tile(kpis, 'No trigger', missing, 'Needs a revisit point', 'gold');
-    tile(kpis, 'Files', counts.size, 'With shortcuts', 'pink');
+    const share = n => rows.length ? 100 * n / rows.length : null;
+    tile(kpis, 'Shortcuts', rows.length, 'Marked decisions', 'sky', share(rows.length));
+    tile(kpis, 'With trigger', rows.length - missing, 'Of ' + rows.length + ' shortcuts', 'mint', share(rows.length - missing));
+    tile(kpis, 'No trigger', missing, 'Of ' + rows.length + ' shortcuts', 'gold', share(missing));
+    tile(kpis, 'Files', counts.size, 'Of ' + scanned + ' scanned', 'pink', scanned ? 100 * counts.size / scanned : null);
     if (!rows.length) {
       add(main, 'section', 'card heat', 'No shortcut markers found in the scanned files.');
       return;
@@ -169,6 +177,31 @@
     add(main, 'footer', '', 'Detected from shortcut: and ponytail: comments. A comma, semicolon or arrow separates the limit and its trigger. Review these matches before planning changes.');
   }
 
-  if (data.kind === 'debt') debt();
-  else gain();
+  if (host || !id('board')) {
+    if (data.kind === 'debt') debt(data);
+    else gain(data);
+    return;
+  }
+
+  // The combined export keeps the original Board mounted with its project and time filters.
+  function show(view) {
+    for (const el of nav) {
+      const active = el.dataset.view === view;
+      el.classList.toggle('on', active);
+      if (active) {
+        el.setAttribute('aria-current', 'page');
+        document.title = 'Ponytail · ' + el.textContent;
+      } else el.removeAttribute('aria-current');
+    }
+    document.body.classList.toggle('show-board', view === 'board');
+    main.hidden = view === 'board';
+    id('board').hidden = view !== 'board';
+    main.replaceChildren();
+    if (view === 'gain') gain(data.gain);
+    if (view === 'debt') debt(data.debt);
+    if (view === 'board') window.dispatchEvent(new Event('resize'));
+    window.scrollTo(0, 0);
+  }
+  for (const el of nav) el.onclick = () => show(el.dataset.view);
+  show('gain');
 })();

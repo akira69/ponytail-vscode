@@ -2,7 +2,7 @@
   "name": "ponytail-dietrichgebert-sync",
   "displayName": "Ponytail Copilot Sync",
   "publisher": "Finch13",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Ponytail guidance for GitHub Copilot with persistent modes, interactive Gain and Debt reports, Claude Board and offline HTML export.",
   "homepage": "https://github.com/akira69/ponytail-vscode#readme",
   "repository": {

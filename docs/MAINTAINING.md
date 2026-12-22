@@ -41,7 +41,7 @@ npm exec -- vsce ls
 
 ## Report integration
 
-`upstream/hooks/band/board.ts` and `logo.ts` are verbatim assets tracked by `upstream.json`. The updater already covers the `upstream/` tree. Esbuild bundles both files into the extension. `src/page.ts` obtains the original stylesheet from `boardHtml`, adds navigation and export controls to the embedded Board, and exports its standalone document unchanged. The other two reports share that stylesheet. Review new upstream scripts and markup with each update. `test/unit/reports.test.cjs` checks the adapter, original output, offline payload and benchmark format.
+`upstream/hooks/band/board.ts` and `logo.ts` are verbatim assets tracked by `upstream.json`. The updater already covers the `upstream/` tree. Esbuild bundles both files into the extension. `src/page.ts` obtains the original stylesheet from `boardHtml`, adds navigation and export controls to the embedded Board, and exports its standalone document unchanged. The other two reports share that stylesheet. Combined exports keep the Board mounted and add a second main region for Gain and Debt. The adapter converts the pinned SVG styles to presentation attributes so the combined page can keep its strict content policy. Review new upstream scripts and markup with each update. `test/unit/reports.test.cjs` checks the adapter, original output, offline payload and benchmark format.
 
 For a manual smoke test, open a disposable folder with both shortcut formats. Switch between dark and light themes and check the status icon. Open each report with the mode set to Off. Select a Gain metric, filter Debt, open a source location, edit and refresh. Load a sample Band CSV with no private data. Save each page and test its controls offline. Check narrow editor widths.
 
