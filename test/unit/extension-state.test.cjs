@@ -26,24 +26,33 @@ test('external mode writes update both instruction context and status in every w
   const windows = [0, 1].map(() => {
     const status = { text: '', dispose() {} };
     let mode;
+    let themeChanged;
     const disposable = { dispose() {} };
     const vscode = {
+      ColorThemeKind: { Light: 1, Dark: 2, HighContrastLight: 4 },
       StatusBarAlignment: { Right: 2 },
       workspace: { workspaceFolders: [{ uri: { fsPath: workspace } }], onDidChangeWorkspaceFolders: () => disposable },
-      window: { createStatusBarItem: () => ({ ...status, show() {}, set text(value) { status.text = value; } }), onDidChangeWindowState: () => disposable },
+      window: {
+        activeColorTheme: { kind: 2 },
+        onDidChangeActiveColorTheme: (handler) => { themeChanged = handler; return disposable; },
+        createStatusBarItem: () => ({ ...status, show() {}, set text(value) { status.text = value; } }), onDidChangeWindowState: () => disposable },
       commands: { registerCommand: () => disposable, executeCommand: async (command, key, value) => {
         assert.equal(command, 'setContext'); assert.equal(key, 'ponytail.mode'); mode = value;
       } },
     };
     const module = { exports: {} };
-    vm.runInNewContext(code, { module, exports: module.exports, require: (name) => name === 'vscode' ? vscode : require(name) });
+    vm.runInNewContext(code, { module, exports: module.exports, require: (name) => name === 'vscode' ? vscode : name === './reports' ? { registerReports() {} } : require(name) });
     const context = { extensionPath: root, subscriptions: [] };
     contexts.push(context);
     module.exports.activate(context);
-    return { status, mode: () => mode };
+    return { status, mode: () => mode, theme(kind) { vscode.window.activeColorTheme.kind = kind; themeChanged(); } };
   });
   assert.ok(windows.every((window) => window.mode() === 'full'));
   for (const window of windows) assert.equal(window.status.text, '$(ponytail-face) Ponytail: FULL');
+  windows[0].theme(1);
+  assert.equal(windows[0].status.text, '$(ponytail-face-light) Ponytail: FULL');
+  windows[0].theme(2);
+  assert.equal(windows[0].status.text, '$(ponytail-face) Ponytail: FULL');
   state.writeMode('off', workspace);
   const deadline = Date.now() + 3000;
   while (Date.now() < deadline && windows.some((window) => window.mode() !== 'off')) await delay(50);

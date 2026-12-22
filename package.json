@@ -2,8 +2,8 @@
   "name": "ponytail-dietrichgebert-sync",
   "displayName": "Ponytail Copilot Sync",
   "publisher": "Finch13",
-  "version": "0.1.6",
-  "description": "Community integration of DietrichGebert's Ponytail guidance for GitHub Copilot: persistent modes, review and audit skills.",
+  "version": "0.2.0",
+  "description": "Ponytail guidance for GitHub Copilot with persistent modes, interactive Gain and Debt reports, Claude Board and offline HTML export.",
   "homepage": "https://github.com/akira69/ponytail-vscode#readme",
   "repository": {
     "type": "git",
@@ -21,7 +21,7 @@
     "onStartupFinished"
   ],
   "scripts": {
-    "lint": "biome lint src shared scripts test com.github.copilot esbuild.mjs",
+    "lint": "biome lint src media/reports.js shared scripts test com.github.copilot esbuild.mjs",
     "prepare:skills": "node scripts/prepare-skills.cjs",
     "check:upstream": "node scripts/check-upstream.cjs",
     "check:plugin": "node scripts/check-plugin.cjs",
@@ -43,12 +43,39 @@
           "fontPath": "./media/ponytail.woff",
           "fontCharacter": "\\e001"
         }
+      },
+      "ponytail-face-light": {
+        "description": "Outlined Ponytail face for light themes",
+        "default": {
+          "fontPath": "./media/ponytail.woff",
+          "fontCharacter": "\\e002"
+        }
       }
     },
     "commands": [
       {
         "command": "ponytail.setMode",
         "title": "Ponytail: Set Mode",
+        "category": "Ponytail"
+      },
+      {
+        "command": "ponytail.menu",
+        "title": "Modes and Reports",
+        "category": "Ponytail"
+      },
+      {
+        "command": "ponytail.gain",
+        "title": "Show Gain",
+        "category": "Ponytail"
+      },
+      {
+        "command": "ponytail.debt",
+        "title": "Show Debt",
+        "category": "Ponytail"
+      },
+      {
+        "command": "ponytail.board",
+        "title": "Open Claude Board from CSV\u2026",
         "category": "Ponytail"
       }
     ],
@@ -106,6 +133,7 @@
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
+    "ignore": "^7.0.18",
     "mocha": "^12.0.3",
     "typescript": "^7.0.2",
     "yaml": "^2.9.1"

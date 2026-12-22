@@ -31,7 +31,8 @@ test('package manifest contributes the expected VS Code resources', () => {
   ]);
   const pluginAgentDir = path.join(root, 'com.github.copilot/agents');
   assert.ok(!fs.existsSync(pluginAgentDir) || !fs.readdirSync(pluginAgentDir).some((file) => file.endsWith('.agent.md')));
-  assert.deepEqual(manifest.contributes.commands.map(({ command }) => command), ['ponytail.setMode']);
+  assert.deepEqual(manifest.contributes.commands.map(({ command }) => command), ['ponytail.setMode', 'ponytail.menu', 'ponytail.gain', 'ponytail.debt', 'ponytail.board']);
+  assert.equal(manifest.contributes.icons['ponytail-face-light'].default.fontCharacter, '\\e002');
   const face = manifest.contributes.icons['ponytail-face'];
   assert.equal(face.default.fontCharacter, '\\e001');
   assert.equal(face.default.fontPath, './media/ponytail.woff');
@@ -111,7 +112,7 @@ test('VSCE selects runtime and plugin files but excludes development and raw ups
   assert.ok(![...files].some((file) => file.startsWith('skills/')), 'plugin-discoverable skills must not be packaged at the repository root');
   for (const file of [
     'LICENSE', 'README.md', 'shared/mode-state.cjs',
-    'media/ponytail.woff',
+    'media/ponytail.woff', 'media/reports.css', 'media/reports.js', 'media/ponytail-integration.png',
     'hooks/ponytail-config.js', 'hooks/ponytail-instructions.js',
     'hooks/vscode-ponytail-instructions.js',
     'UPSTREAM-README.md', 'vscode/skills/ponytail-task-to-pr/SKILL.md',

@@ -7,6 +7,9 @@ suite('Ponytail extension', () => {
     assert.ok(extension);
     await extension.activate();
     const commands = await vscode.commands.getCommands(true);
-    assert.ok(commands.includes('ponytail.setMode'));
+    for (const name of ['setMode', 'menu', 'gain', 'debt', 'board']) {
+      assert.ok(commands.includes('ponytail.' + name));
+    }
+    await vscode.commands.executeCommand('ponytail.gain');
   });
 });
