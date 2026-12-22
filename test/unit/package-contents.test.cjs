@@ -173,6 +173,9 @@ test('Marketplace publishing requires an explicit manual request and a verified 
     assert.match(uses, /@[a-f0-9]{40}$/);
   }
   const verify = steps.findIndex(({ run }) => run?.includes('sha256sum --check'));
+  const setup = steps.findIndex(({ run }) => run === 'npm rebuild @vscode/vsce-sign');
+  assert.ok(setup >= 0 && setup < verify);
+  assert.match(steps[verify].run, /vsce generate-manifest --packagePath release\.vsix/);
   const submissions = steps.filter(({ run }) => run?.includes('vsce publish'));
   assert.equal(submissions.length, 1);
   assert.ok(verify >= 0 && verify < steps.indexOf(submissions[0]));
