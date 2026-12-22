@@ -58,6 +58,15 @@ For a manual smoke test, open a disposable folder with both shortcut formats. Sw
 3. For a GitHub release, tag the tested merge commit. Attach the VSIX, a combined HTML demo and `SHA256SUMS`. Download the published assets to a fresh folder and run `sha256sum -c SHA256SUMS`. The expanded 0.2.3 demo has its own checksum. Run `sha256sum -c ponytail-dashboard-90-days.html.sha256` alongside the HTML file. Check the public links in a signed-out browser.
 4. Marketplace publication and the Agent Plugin have separate distribution paths. Verify live Copilot guidance and delegation in a supported profile before Marketplace publication. Publishing to the Marketplace requires access to publisher `Finch13`. CI and the upstream updater do not publish releases.
 
+### Manual Marketplace publishing
+
+Use [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing) to submit the tested GitHub release directly from Actions. The workflow starts only on a manual dispatch. A push, merge or release never starts it.
+
+1. Under [Publisher management](https://marketplace.visualstudio.com/manage), open **Finch13 → Trusted Publishing → Create**. Set the owner to `akira69`, repository to `ponytail-vscode`, workflow to `publish.yml` and environment to `marketplace`. The GitHub environment allows deployments from the `main` branch only.
+2. For each new release, review the version and SHA-256 of the tested original VSIX. Pin both in `.github/workflows/publish.yml` through a reviewed change. The job downloads the named release asset, checks the digest, publisher, extension ID and version, then generates its manifest.
+3. Open [Publish VS Code Marketplace](https://github.com/akira69/ponytail-vscode/actions/workflows/publish.yml) and select **Run workflow** on `main`. Leave the checkbox clear for verification only. Check it to submit the verified file to Microsoft. Only the submission step requests a Marketplace credential.
+4. Check the run and the [public version history](https://marketplace.visualstudio.com/items?itemName=Finch13.ponytail-dietrichgebert-sync&ssr=false#version-history). If validation is pending, wait for the result before retrying.
+
 ## Maintainers
 
 `upstream.json` is the authoritative upstream repository, release, commit, asset allow-list, and checksum record. Use the updater only to propose changes for review; it is not a release mechanism. The project license is MIT; see `LICENSE` and `THIRD-PARTY-NOTICES.md`.
