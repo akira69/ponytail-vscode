@@ -156,6 +156,30 @@ test('upstream updater opens a review PR without publishing or merging', () => {
   assert.match(actions, /git apply[^\n]*--include=UPSTREAM-README\.md/);
 });
 
+test('Marketplace publishing requires an explicit manual request and a verified VSIX', () => {
+  const workflow = YAML.parse(read('.github/workflows/publish.yml'));
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
+  const { publish } = workflow.on.workflow_dispatch.inputs;
+  assert.equal(publish.type, 'boolean');
+  assert.equal(publish.default, false);
+
+  const { release } = workflow.jobs;
+  assert.equal(release.if, "github.repository == 'akira69/ponytail-vscode' && github.ref == 'refs/heads/main'");
+  assert.equal(release.environment, 'marketplace');
+  assert.deepEqual(release.permissions, { contents: 'read', 'id-token': 'write' });
+  assert.match(release.env.VSIX_SHA256, /^[a-f0-9]{64}$/);
+  const { steps } = release;
+  for (const { uses } of steps.filter((step) => step.uses)) {
+    assert.match(uses, /@[a-f0-9]{40}$/);
+  }
+  const verify = steps.findIndex(({ run }) => run?.includes('sha256sum --check'));
+  const submissions = steps.filter(({ run }) => run?.includes('vsce publish'));
+  assert.equal(submissions.length, 1);
+  assert.ok(verify >= 0 && verify < steps.indexOf(submissions[0]));
+  assert.equal(submissions[0].if, 'inputs.publish');
+  assert.equal(submissions[0].run, 'node_modules/.bin/vsce publish --oidc --packagePath release.vsix');
+});
+
 test('extension CI waits for unit tests and packages the compiled output after extension tests', () => {
   const workflow = YAML.parse(read('.github/workflows/ci.yml'));
   const unitSteps = workflow.jobs['unit-tests'].steps.map(({ run }) => run).filter(Boolean);

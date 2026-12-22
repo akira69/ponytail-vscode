@@ -1,0 +1,50 @@
+name: Publish VS Code Marketplace
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified VSIX to Finch13 (leave unchecked for verification only)
+        type: boolean
+        required: true
+        default: false
+
+permissions: {}
+concurrency:
+  group: marketplace-publish
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'akira69/ponytail-vscode' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: '0.2.4'
+      VSIX_SHA256: cb10c30b18f4dad68c3b8385395665d0758a5f5ca8039a68340a171c0e9483e5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify the original GitHub release package
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset="ponytail-dietrichgebert-sync-$VERSION.vsix"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$asset" -o release.vsix
+          echo "$VSIX_SHA256  release.vsix" | sha256sum --check --strict
+          unzip -p release.vsix extension/package.json | jq -e --arg version "$VERSION" \
+            '.publisher == "Finch13" and .name == "ponytail-dietrichgebert-sync" and .version == $version'
+          node_modules/.bin/vsce generate-manifest --packagePath release.vsix --out release.manifest
+      - name: Publish the verified VSIX with Marketplace Trusted Publishing
+        if: inputs.publish
+        run: node_modules/.bin/vsce publish --oidc --packagePath release.vsix
