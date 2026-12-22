@@ -2,7 +2,7 @@
   "name": "ponytail-dietrichgebert-sync",
   "displayName": "Ponytail Copilot Sync",
   "publisher": "Finch13",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Community integration of DietrichGebert's Ponytail guidance for GitHub Copilot: persistent modes, review and audit skills.",
   "homepage": "https://github.com/akira69/ponytail-vscode#readme",
   "repository": {
@@ -69,6 +69,9 @@
         "path": "./vscode/skills/ponytail-gain/SKILL.md"
       },
       {
+        "path": "./vscode/skills/ponytail-task-to-pr/SKILL.md"
+      },
+      {
         "path": "./vscode/skills/ponytail-help/SKILL.md"
       }
     ],
@@ -106,6 +109,10 @@
     "mocha": "^12.0.3",
     "typescript": "^7.0.2",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "glob": "14.0.9",
+    "minimatch": "11.0.21"
   },
   "icon": "media/ponytail-integration.png",
   "categories": [

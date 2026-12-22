@@ -8,7 +8,6 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
 const repository = 'https://github.com/DietrichGebert/ponytail.git';
-const coreSkillNames = ['ponytail', 'ponytail-review', 'ponytail-audit', 'ponytail-debt', 'ponytail-gain', 'ponytail-help'];
 const node = (script, args = [], options = {}) =>
   spawnSync(process.execPath, [path.join(root, 'scripts', script), ...args], { encoding: 'utf8', ...options });
 const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -25,7 +24,7 @@ test('upstream pin records a release, immutable commit, and matching asset hashe
 });
 
 test('every upstream skill folder matches its SKILL.md name', () => {
-  for (const name of coreSkillNames) {
+  for (const name of fs.readdirSync(path.join(root, 'vscode/skills'))) {
     const skill = fs.readFileSync(path.join(root, 'vscode/skills', name, 'SKILL.md'), 'utf8');
     assert.match(skill, new RegExp(`name:\\s*${name}\\b`));
   }
@@ -237,7 +236,7 @@ test('sync-upstream accepts an in-root destination named ..cache but rejects tra
 function checkCopy(tmp) {
   const copy = path.join(tmp, 'ext');
   for (const dir of ['scripts', 'upstream', 'vscode/skills', 'hooks', 'resources']) fs.cpSync(path.join(root, dir), path.join(copy, dir), { recursive: true });
-  for (const file of ['upstream.json', 'LICENSE', 'UPSTREAM-README.md']) fs.copyFileSync(path.join(root, file), path.join(copy, file));
+  for (const file of ['package.json', 'upstream.json', 'LICENSE', 'UPSTREAM-README.md']) fs.copyFileSync(path.join(root, file), path.join(copy, file));
   fs.symlinkSync(path.join(root, 'node_modules'), path.join(copy, 'node_modules'), 'junction');
   return copy;
 }
@@ -255,6 +254,10 @@ test('check-upstream rejects malformed manifest paths without reading outside th
       ['absolute', (assets, sha) => { sha[outside] = outsideSha; assets[0].destination = outside; }, /escape|invalid/i],
       ['empty', (assets) => { assets[0].destination = ''; }, /invalid|empty/i],
       ['duplicate', (assets) => { assets[1].destination = assets[0].destination; }, /duplicate/i],
+      ['missing skill', (assets, sha) => {
+        const index = assets.findIndex(({ source }) => source === 'skills/ponytail-task-to-pr/SKILL.md');
+        delete sha[assets.splice(index, 1)[0].destination];
+      }, /missing upstream pin/],
     ];
     for (const [name, mutate, pattern] of cases) {
       const assets = pin.assets.map((asset) => ({ ...asset }));
@@ -329,14 +332,11 @@ test('sync-upstream rejects a wrong commit, wrong origin, and path escapes witho
 test('check-upstream fails when a hashed asset is modified', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-check-'));
   try {
-    const copy = path.join(tmp, 'ext');
-    for (const dir of ['scripts', 'upstream', 'vscode/skills', 'hooks', 'resources']) fs.cpSync(path.join(root, dir), path.join(copy, dir), { recursive: true });
-    for (const file of ['upstream.json', 'LICENSE', 'UPSTREAM-README.md']) fs.copyFileSync(path.join(root, file), path.join(copy, file));
-    fs.symlinkSync(path.join(root, 'node_modules'), path.join(copy, 'node_modules'), 'junction');
+    const copy = checkCopy(tmp);
     const run = () => spawnSync(process.execPath, [path.join(copy, 'scripts/check-upstream.cjs')], { encoding: 'utf8' });
     assert.equal(run().status, 0);
-    fs.appendFileSync(path.join(copy, 'vscode/skills/ponytail-help/SKILL.md'), '\ntampered\n');
-    assert.notEqual(run().status, 0);
+    fs.appendFileSync(path.join(copy, 'vscode/skills/ponytail-review/SKILL.md'), '\ntampered\n');
+    assert.match(run().stderr, /SHA-256 mismatch/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

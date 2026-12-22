@@ -1,7 +1,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { getClaudeDir, getConfigPath, getDefaultMode, normalizeMode } = require('../hooks/ponytail-config.js');
+const { getClaudeDir, getConfigPath, getDefaultMode, normalizeMode, readModeFlag, writeModeFlag } = require('../hooks/ponytail-config.js');
 
 function sharedPath() {
   return path.join(getClaudeDir(), '.ponytail-active');
@@ -15,27 +15,20 @@ function workspacePath(workspaceRoot) {
 
 // With a workspace root, only that workspace's file is read (no shared fallback), matching upstream.
 function readMode(workspaceRoot) {
-  const file = workspacePath(workspaceRoot) || sharedPath();
-  try {
-    return normalizeMode(fs.readFileSync(file, 'utf8').trim());
-  } catch {
-    return null;
-  }
+  return normalizeMode(readModeFlag(workspacePath(workspaceRoot) || sharedPath()));
 }
 
 function writeMode(mode, workspaceRoot) {
   const normalized = normalizeMode(mode);
   if (!normalized) throw new TypeError('Invalid Ponytail mode');
-  const paths = [sharedPath(), workspacePath(workspaceRoot)].filter(Boolean);
-  for (const file of paths) {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    let descriptor;
-    try {
-      descriptor = fs.openSync(file, 'r+');
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-      descriptor = fs.openSync(file, 'w');
+  for (const file of [workspacePath(workspaceRoot), sharedPath()]) {
+    if (!file) continue;
+    // Existing Windows flags must retain their Hidden attribute.
+    if (process.platform !== 'win32' || !fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
+      writeModeFlag(file, normalized);
+      continue;
     }
+    const descriptor = fs.openSync(file, 'r+');
     try {
       fs.writeFileSync(descriptor, normalized, 'utf8');
       fs.ftruncateSync(descriptor, Buffer.byteLength(normalized));

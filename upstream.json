@@ -42,6 +42,10 @@
     {
       "source": "hooks/ponytail-instructions.js",
       "destination": "hooks/ponytail-instructions.js"
+    },
+    {
+      "source": "skills/ponytail-task-to-pr/SKILL.md",
+      "destination": "vscode/skills/ponytail-task-to-pr/SKILL.md"
     }
   ],
   "assetSha256": {
@@ -54,6 +58,7 @@
     "vscode/skills/ponytail-gain/SKILL.md": "231034a896d6762e4b5c8468287083422c56b499119976ec9f76821f7d083090",
     "upstream/skills/ponytail-help/SKILL.md": "0cabd35229312c8b19dcf1228ac83d33d6ee0f912ff560e4eea29b3d8d79a7c3",
     "hooks/ponytail-config.js": "c4b3507e5b6b4a3e019f8533bd93710ea0c44bf4ffb116d3bb8718821e1b8a0f",
-    "hooks/ponytail-instructions.js": "36521752b3444ef8daa823edaa996170e6af2cd45c82193644acb3a42f3395f4"
+    "hooks/ponytail-instructions.js": "36521752b3444ef8daa823edaa996170e6af2cd45c82193644acb3a42f3395f4",
+    "vscode/skills/ponytail-task-to-pr/SKILL.md": "3ded8e0e8ae80be3cb0558adaeed836d41f807e3ead0fdc7aaeb0f7caec8a844"
   }
 }
