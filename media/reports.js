@@ -8,7 +8,7 @@
     for (const el of nav) {
       el.onclick = () => { if (!el.hasAttribute('aria-current')) host.postMessage(el.dataset.view); };
     }
-    for (const action of ['export', 'dashboard', 'refresh', 'choose']) {
+    for (const action of ['export', 'dashboard', 'refresh', 'choose', 'scope']) {
       if (id(action)) id(action).onclick = () => host.postMessage(action === 'refresh' ? 'debt' : action);
     }
     const sync = () => theme(/light/i.test(document.body.dataset.vscodeThemeKind || document.body.className) ? 'light' : 'dark');

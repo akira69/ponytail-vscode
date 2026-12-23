@@ -1,6 +1,6 @@
 # Ponytail dashboard
 
-[Download the interactive 90-day demo](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.4/ponytail-dashboard-90-days.html) and open it in a browser. The [0.2.3 VS Code extension](https://github.com/akira69/ponytail-vscode/releases/tag/v0.2.3) exported this dashboard from a fictional shop project. All usage records, model names and workspace comments are synthetic. Gain shows the published benchmark.
+[Download the interactive 90-day demo](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.5/ponytail-dashboard-90-days.html) and open it in a browser. This 0.2.5 snapshot uses a fictional shop project. All usage records, model names and workspace comments are synthetic. Gain shows the published benchmark.
 
 [Inside VS Code](#inside-vs-code) · [Gain](#gain) · [Debt](#debt) · [Sessions](#sessions) · [Desktop](#desktop) · [Export](#export-from-vs-code)
 
@@ -36,6 +36,8 @@ In VS Code, click a location to open the source and choose **Refresh** after sav
 
 ## Sessions
 
+In VS Code, open **Sessions** to see calls that match the open folder’s Git remote. Choose **All projects** to include calls from other repositories and calls with no repository information. The HTML snapshot keeps the scope you exported. [Set up Copilot usage](../README.md#set-up-copilot-sessions).
+
 The demo groups **3,376 calls into 525 sessions** across four fictional models. Select **All** and **Tokens** to see 23.3 million input and output tokens across the full history. Switch to **30d** and select **Atlas Pro** to compare one model with the combined chart.
 
 The screenshots show 186 sessions and 7.9 million tokens in the last 30 days. Calendar boundaries follow the viewer’s time zone, so your period totals can vary. Search narrows the table, including sessions beyond the first 100 rows. **Show more** loads another 100 rows. [Set up your own Copilot usage file](../README.md#set-up-copilot-sessions).
@@ -53,7 +55,7 @@ On a larger screen the controls move to the left sidebar. The combined HTML exam
 ## Export from VS Code
 
 1. Open **Debt** and refresh the scan after saving edits.
-2. Open **Sessions** in the same panel and select your Copilot JSONL file.
+2. Open **Sessions** in the same panel. Confirm the detected Copilot file if prompted. Keep **Current project** to export just the open repository’s usage, or select **All projects** for every session in the file.
 3. Choose **Export dashboard** to save all three reports. To save one report, open it and choose **Export HTML**.
 
 The HTML includes all entries in the selected reports, even those hidden by filters or pagination. Check the full contents before sharing. Older exports contain their original rendering code. Export again with 0.2.3 or later to get the calendar fixes.

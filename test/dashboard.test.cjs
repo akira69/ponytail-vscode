@@ -54,6 +54,11 @@ test('Sessions renders offline and refreshes in the viewer calendar', async t =>
   assert.equal(await dashboard.locator('#rows tr').count(),101);
   assert.equal(await dashboard.locator('#pt-more').isVisible(),false);
 
+  const project = await open({...spring,scope:'project',tasks:[]});
+  assert.match(await project.innerText('#pt-source'),/^Current project/);
+  assert.match(await project.innerText('#rows'),/No completed calls matched/);
+  assert.equal(await project.locator('#scope').count(),0);
+  await project.close();
   const live = await open({...spring,tasks:[]},true);
   assert.match(await live.innerText('#rows'),/Waiting for completed Copilot/);
   await live.click('[data-period="7"]');

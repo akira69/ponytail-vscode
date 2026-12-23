@@ -24,8 +24,8 @@ jobs:
       contents: read
       id-token: write
     env:
-      VERSION: '0.2.4'
-      VSIX_SHA256: cb10c30b18f4dad68c3b8385395665d0758a5f5ca8039a68340a171c0e9483e5
+      VERSION: '0.2.5'
+      VSIX_SHA256: 6ee84deb787bf6fcc0f6564d8ed6f8da212595281e3f976dfd76e5e8fe9e9a7f
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

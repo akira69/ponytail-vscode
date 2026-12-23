@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '../..');
 
 const { scanDebt } = bundled('src/debt.ts');
 const { reportHtml, benchmark } = bundled('src/page.ts');
-const { copilotUsage } = bundled('src/copilot.ts');
+const { copilotUsage, repositoryKey } = bundled('src/copilot.ts');
 
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-reports-'));
@@ -203,6 +203,195 @@ test('Sessions uses the pinned renderer with Copilot labels and a static offline
   }
 });
 
+test('project scope counts only unambiguous repository matches, including late agent spans', () => {
+  const key = repositoryKey('git@github.com:team/App.git');
+  assert.equal(key, 'github.com/team/app');
+  assert.equal(repositoryKey('https://github.com/Team/app/'), key);
+  assert.equal(repositoryKey('ssh://git@github.com/team/App.git'), key);
+  assert.equal(repositoryKey('git@GitHub.com:Team/App.git'), key);
+  assert.equal(repositoryKey('ssh://git@EXAMPLE.org/Team/app.git'), 'example.org/Team/app');
+  assert.notEqual(repositoryKey('https://github.com/elsewhere/app'), key);
+  const rows = ['one','two','unknown','conflict','legacy'].map(traceId =>
+    ({...call('chat', {'gen_ai.conversation.id':'shared'}), traceId}));
+  const agent = (traceId, repo, field = 'github.copilot.git.repository') =>
+    ({traceId, spanId:repo, attributes:{[field]:'https://github.com/'+repo}});
+  rows.push(agent('one','team/app'),agent('two','elsewhere/app'),agent('conflict','team/app'),
+    agent('conflict','elsewhere/app'),agent('legacy','team/app','copilot_chat.repo.remote_url'));
+  for (const records of [rows, rows.toReversed()]) {
+    const text = records.map(row=>JSON.stringify(row)).join('\n');
+    assert.equal(copilotUsage(text,key).tasks[0].tokens,240);
+    assert.equal(copilotUsage(text).tasks[0].tokens,600);
+    assert.deepEqual(copilotUsage(text,'').tasks,[]);
+    assert.doesNotMatch(JSON.stringify(copilotUsage(text,key)), /github|team|shared/);
+  }
+  for (const [current,legacy] of [['team/app','other/app'],['other/app','team/app'],['team/app','team/app']]) {
+    const span = call('dual', {
+      'github.copilot.git.repository':'https://github.com/'+current,
+      'copilot_chat.repo.remote_url':'git@GitHub.com:'+legacy+'.git',
+    });
+    assert.equal(copilotUsage(JSON.stringify(span), key).tasks.length, current === legacy ? 1 : 0);
+  }
+});
+
+test('Sessions detects user exporters, filters before export and keeps manual overrides', async t => {
+  const project = fixture(t);
+  const file = path.resolve('private.jsonl');
+  const override = path.resolve('manual.jsonl');
+  const settings = {enabled:true,exporterType:'file',outfile:file};
+  const configs = {'chat.agentHost.otel':settings};
+  const commands = new Map(), opened = [], reads = [], errors = [], updates = [];
+  let receive, close, tick, exported, choices, pick = 0, version = 1;
+  const panel = {
+    webview:{onDidReceiveMessage(fn) { receive = fn; }, postMessage(data) { updates.push(data); }},
+    onDidDispose(fn) { close = fn; }, reveal() {},
+  };
+  const remotes = [];
+  let scanned = false, remote = 'git@github.com:team/app.git';
+  const api = {
+    state:'uninitialized',
+    onDidChangeState(done) {
+      queueMicrotask(()=>{ scanned=true; api.state='initialized'; done(); });
+      return {dispose() {}};
+    },
+    getRepository:()=>scanned ? {
+      state:{remotes},
+      async status() { if (remote) remotes.push({name:'origin',fetchUrl:remote}); },
+    } : null,
+  };
+  const git = {getAPI:()=>api};
+  const vscode = {
+    env:{}, Uri:{file:fsPath=>({fsPath})}, FileType:{File:1}, ExtensionKind:{Workspace:2},
+    extensions:{getExtension:()=>({activate:async()=>git})},
+    commands:{registerCommand(name,fn) {commands.set(name,fn);}},
+    ViewColumn:{Active:1}, ProgressLocation:{Notification:1},
+    window:{
+      withProgress:(_,run)=>run({}, {isCancellationRequested:false}),
+      createWebviewPanel:()=>panel, showErrorMessage:message=>errors.push(message), showInformationMessage() {},
+      showOpenDialog:async options=>{ opened.push(options.title); return [{fsPath:override}]; },
+      showQuickPick:async items=>{ choices=items; return items[pick]; },
+      showSaveDialog:async()=>({path:'snapshot.html'}),
+    },
+    workspace:{
+      workspaceFolders:[{uri:{scheme:'file',fsPath:project},name:'app'}], onDidChangeWorkspaceFolders() {},
+      getConfiguration:section=>({inspect:key=>({globalValue:configs[section]?.[key],workspaceValue:settings[key]})}),
+      fs:{
+        async stat(uri) {
+          if (uri.fsPath.endsWith('missing.jsonl')) throw Error('missing');
+          return {type:1,size:330,mtime:version};
+        },
+        async readFile(uri) {
+          reads.push(uri.fsPath);
+          return Buffer.from([
+            call('a',{'github.copilot.git.repository':'https://github.com/team/app','gen_ai.usage.input_tokens':version}),
+            {...call('b',{'gen_ai.response.model':'other-project-model','github.copilot.git.repository':'https://github.com/team/other'}),traceId:'other'},
+          ].map(row=>JSON.stringify(row)).join('\n'));
+        },
+        async writeFile(_, bytes) { exported = bytes.toString(); },
+      },
+    },
+  };
+  t.mock.method(global,'setInterval',fn=>{tick=fn;});
+  const { registerReports } = bundled('src/reports.ts', name => name === 'vscode' ? vscode : require(name));
+  registerReports({extensionPath:root,subscriptions:[],extension:{extensionKind:2}});
+  const open = commands.get('ponytail.board');
+  await open();
+  assert.deepEqual(reads,[file]);
+  assert.equal(opened.length,0);
+  assert.match(panel.webview.html,/id="scope"[^>]*>.*All projects/);
+  assert.doesNotMatch(panel.webview.html,/other-project-model|private\.jsonl|team\/app/);
+  await receive('scope');
+  assert.match(panel.webview.html,/other-project-model/);
+  assert.match(panel.webview.html,/id="scope"[^>]*>.*Current project/);
+  await receive('choose');
+  await open();
+  assert.equal(reads.at(-1),override);
+  assert.match(panel.webview.html,/"scope":"all"/);
+  assert.match(panel.webview.html,/other-project-model/);
+  await receive('scope');
+  await receive('gain');
+  version++;
+  await tick();
+  await receive('board');
+  await receive('export');
+  assert.match(exported,/"tokens":22/);
+  assert.doesNotMatch(exported,/other-project-model|id="scope"/);
+  assert.equal(opened.length,1);
+  await receive('debt');
+  const saveDialog = vscode.window.showSaveDialog;
+  vscode.window.showSaveDialog = () => {
+    remotes[0].fetchUrl = 'git@github.com:team/other.git';
+    return saveDialog();
+  };
+  exported = undefined;
+  await receive('dashboard');
+  assert.match(errors.shift(),/Git remote changed/);
+  assert.equal(exported,undefined);
+  vscode.window.showSaveDialog = saveDialog;
+  await receive('board');
+  await receive('export');
+  assert.match(errors.shift(),/Git remote changed/);
+  assert.equal(exported,undefined);
+  await tick(); // The usage file did not change.
+  assert.deepEqual(updates.at(-1).tasks.map(task=>task.project),['other-project-model']);
+  await receive('export');
+  assert.match(exported,/other-project-model/);
+  assert.doesNotMatch(exported,/"tokens":22/);
+  remotes[0].fetchUrl = remote;
+  const read = vscode.workspace.fs.readFile;
+  vscode.workspace.fs.readFile = async()=>{throw Error('offline');};
+  await tick();
+  assert.match(errors.shift(),/offline/);
+  assert.deepEqual(updates.at(-1).tasks,[]);
+  await receive('dashboard');
+  assert.doesNotMatch(exported,/other-project-model/);
+  vscode.workspace.fs.readFile = read;
+  await tick();
+  assert.equal(updates.at(-1).tasks[0].tokens,22);
+  close();
+
+  delete configs['chat.agentHost.otel'];
+  await open();
+  assert.equal(reads.at(-1),override,'workspace settings cannot select a file');
+  close();
+  configs['github.copilot.chat.otel'] = {...settings,outfile:path.resolve('missing.jsonl')};
+  await open();
+  assert.match(opened.at(-1),/Could not load/);
+  close();
+  configs['chat.agentHost.otel'] = settings;
+  await open();
+  assert.equal(choices.length,3);
+  assert.equal(reads.at(-1),file);
+  close();
+  delete configs['chat.agentHost.otel'];
+  configs['github.copilot.chat.otel'] = settings;
+  vscode.env.remoteName = 'ssh-remote';
+  pick = -1;
+  const before = reads.length;
+  await open();
+  assert.equal(choices.length,2);
+  assert.equal(reads.length,before,'remote selection was cancelled');
+  pick = 0;
+  remote = undefined;
+  remotes.length = 0;
+  await open();
+  assert.match(panel.webview.html,/"scope":"unavailable"/);
+  assert.doesNotMatch(panel.webview.html,/other-project-model/);
+  version++;
+  await tick();
+  assert.equal(reads.length,before,'no file reads while Git has no remote');
+  remotes.push({name:'origin',fetchUrl:'git@GitHub.com:Team/App.git'});
+  await tick();
+  assert.match(panel.webview.html,/"scope":"project"/);
+  assert.match(panel.webview.html,/"tokens":23/);
+  remotes.length = 0;
+  await tick();
+  assert.match(panel.webview.html,/"scope":"unavailable"/);
+  await receive('scope');
+  assert.match(panel.webview.html,/other-project-model/);
+  assert.deepEqual(errors,[]);
+  close();
+});
+
 test('Sessions polls the selected remote URI and ignores late replies after closing', async t => {
   const uri = {scheme:'vscode-remote',authority:'ssh-remote+devbox',path:'/workspace/test.jsonl'};
   const commands = new Map();
@@ -219,11 +408,12 @@ test('Sessions polls the selected remote URI and ignores late replies after clos
   const vscode = {
     commands:{ registerCommand(name,handler) { commands.set(name,handler); } },
     window:{ showOpenDialog:async () => [uri], createWebviewPanel:()=>panel, showErrorMessage:assert.fail },
-    ViewColumn:{Active:1},
+    ViewColumn:{Active:1}, FileType:{File:1},
     workspace:{
+      getConfiguration:()=>({inspect:()=>undefined}),
       onDidChangeWorkspaceFolders() {},
       fs:{
-        async stat(file) { assert.equal(file,uri); return {size:512,mtime:version}; },
+        async stat(file) { assert.equal(file,uri); return {type:1,size:512,mtime:version}; },
         async readFile(file) {
           assert.equal(file,uri);
           reads++;

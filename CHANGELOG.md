@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.5
+
+- Open Sessions directly from a configured Copilot JSONL file. Choose a source when multiple files are configured or when using Remote SSH.
+- See the open Git project by default. Switch to **All projects** to include other repositories and untagged calls. Changing files keeps the selected scope.
+- Match GitHub SSH and HTTPS remotes regardless of hostname capitalization. Exclude conflicting repository details from project totals.
+- Refresh when the Git remote changes, pause project file reads when Git is unavailable, and guard HTML exports against a project change during save.
+
 ## 0.2.4
 
 - Preview the status menu and dashboard in [VS Code and browser screenshots](https://github.com/akira69/ponytail-vscode/blob/v0.2.4/docs/dashboard.md).

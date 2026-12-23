@@ -20,8 +20,25 @@ function label(value: unknown) {
   return typeof value === 'string' && value.length <= 180 ? value.trim() : '';
 }
 
-// Only retain the counters and model. Never pass raw spans, prompts, paths or IDs to a webview.
-export function copilotUsage(text: string) {
+// Match SSH and HTTPS checkouts without comparing credentials, branches or folder names.
+export function repositoryKey(value: unknown) {
+  if (typeof value !== 'string' || value.length > 2048) return '';
+  try {
+    const url = new URL(value.trim().replace(/^([^/@:]+@)?([\w.-]+):(?!\/)/, 'ssh://$2/'));
+    if (!['ssh:', 'https:', 'http:', 'git:'].includes(url.protocol)) return '';
+    const path = url.pathname.replace(/\/+$/, '').replace(/\.git$/, '');
+    if (!path) return '';
+    const host = url.host.toLowerCase();
+    return host + (url.hostname.toLowerCase() === 'github.com' ? path.toLowerCase() : path);
+  } catch {
+    return '';
+  }
+}
+
+// Undefined selects all projects. An empty key means no repository could be identified.
+export function copilotUsage(text: string, repository?: string) {
+  if (repository === '') return { tasks: [], skipped: 0 };
+  const matches = new Map<string, boolean>();
   const chats: (Omit<Session, 'calls'> & {trace: string; key: string})[] = [];
   const spans = new Map<string, {parent: string; conversation: string}>();
   const fallback = new Map<string, string>();
@@ -37,6 +54,12 @@ export function copilotUsage(text: string) {
     // Routing spans can carry a parent reference without any attributes.
     const a = span.attributes ?? {};
     const trace = label(span.traceId);
+    if (repository && trace) {
+      // Agent spans can arrive after their chats. Exclude traces with conflicting remotes.
+      for (const remote of [a['github.copilot.git.repository'], a['copilot_chat.repo.remote_url']]) {
+        if (remote) matches.set(trace, matches.get(trace) !== false && repositoryKey(remote) === repository);
+      }
+    }
     const conversation = label(a['gen_ai.conversation.id']) || label(a['github.copilot.session_id']);
     const id = label(span.spanId);
     const key = trace + ':' + id;
@@ -84,6 +107,7 @@ export function copilotUsage(text: string) {
   }
   for (const chat of chats) {
     const { trace, start, ms, tokens, model, nano } = chat;
+    if (repository && !matches.get(trace)) continue;
     const conversation = nearestConversation(chat.key) || fallback.get(trace);
     const key = conversation ? 'conversation:' + conversation : 'trace:' + trace;
     let session = sessions.get(key);
