@@ -4,21 +4,21 @@
 
 Give GitHub Copilot a persistent coding style in VS Code. [DietrichGebert’s Ponytail](https://github.com/DietrichGebert/ponytail) encourages Copilot to reuse existing code, make the smallest complete change and test the logic that matters. The Ponytail status bar menu also opens **Gain**, **Debt** and **Sessions**.
 
-**VS Code extension 0.2.4** · [Release notes](https://github.com/akira69/ponytail-vscode/releases/tag/v0.2.4) · [Dashboard screenshots](https://github.com/akira69/ponytail-vscode/blob/v0.2.4/docs/dashboard.md) · [Download the interactive HTML example](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.4/ponytail-dashboard-90-days.html)
+**VS Code extension 0.2.5** · [Release notes](https://github.com/akira69/ponytail-vscode/releases/tag/v0.2.5) · [Dashboard screenshots](https://github.com/akira69/ponytail-vscode/blob/v0.2.5/docs/dashboard.md) · [Download the interactive HTML example](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.5/ponytail-dashboard-90-days.html)
 
 Try the **90-day demo** in a browser without installing the extension or enabling telemetry. Explore 525 synthetic sessions across four fictional models and 64 marked shortcuts across 15 files. Gain uses the published benchmark.
 
-[![Ponytail Sessions in VS Code showing 30 days of synthetic token usage across four models](https://raw.githubusercontent.com/akira69/ponytail-vscode/v0.2.4/docs/dashboard/vscode-dark.png)](https://github.com/akira69/ponytail-vscode/blob/v0.2.4/docs/dashboard.md)
+[![Ponytail Sessions in VS Code showing 30 days of synthetic token usage across four models](https://raw.githubusercontent.com/akira69/ponytail-vscode/v0.2.5/docs/dashboard/vscode-dark.png)](https://github.com/akira69/ponytail-vscode/blob/v0.2.5/docs/dashboard.md)
 
 ## Get started
 
 1. Open VS Code **1.142.0 or later** with GitHub Copilot Chat available.
-2. Install [Ponytail Copilot Sync from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Finch13.ponytail-dietrichgebert-sync). To install the GitHub build, [download the 0.2.4 VSIX](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.4/ponytail-dietrichgebert-sync-0.2.4.vsix), run **Extensions: Install from VSIX…** in the Command Palette and choose the downloaded file.
+2. Install [Ponytail Copilot Sync from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Finch13.ponytail-dietrichgebert-sync). To install the GitHub build, [download the 0.2.5 VSIX](https://github.com/akira69/ponytail-vscode/releases/download/v0.2.5/ponytail-dietrichgebert-sync-0.2.5.vsix), run **Extensions: Install from VSIX…** in the Command Palette and choose the downloaded file.
 3. Open a project. Click **Ponytail: FULL** in the bottom status bar or run **Ponytail: Modes and Reports**. Choose a mode and use Copilot Chat as usual.
 
-![Ponytail menu showing the four modes and three reports with Ultra selected](https://raw.githubusercontent.com/akira69/ponytail-vscode/v0.2.4/docs/dashboard/picker.png)
+![Ponytail menu showing the four modes and three reports with Ultra selected](https://raw.githubusercontent.com/akira69/ponytail-vscode/v0.2.5/docs/dashboard/picker.png)
 
-**Upgrading from 0.2.3?** Version 0.2.4 refreshes the documentation, screenshots and demo links. Your settings and existing reports still work. For HTML exported before 0.2.3, export again to get the calendar fixes.
+**New in 0.2.5** — [Sessions](#set-up-copilot-sessions) detects your configured Copilot usage file and starts with the open Git project. Choose **All projects** to see the whole file, including calls that Copilot could not link to a repository. Ponytail leaves your telemetry settings unchanged.
 
 ## Choose a mode
 
@@ -41,9 +41,9 @@ Choose a report from the Ponytail menu, then switch reports in the sidebar. In n
 | --- | --- | --- |
 | **Gain** | The published upstream Claude Code benchmark | Choose lines of code, output tokens, cost or time. Compare the baseline and quality checks. These figures describe the benchmark only. |
 | **Debt** | Marked shortcuts in saved files in the first workspace folder | Select **No trigger** to find decisions with no reminder about when to revisit them. Click a file and line to open the source. |
-| **Sessions** | A [Copilot usage file you select](#set-up-copilot-sessions) | Filter by model and period, compare tokens, model time and known AI credits, or save a share card. |
+| **Sessions** | [Copilot usage for the open project](#set-up-copilot-sessions) | Switch to all projects, filter by model and period, compare tokens, model time and known AI credits, or save a share card. |
 
-[See both VS Code themes and the mobile and desktop reports](https://github.com/akira69/ponytail-vscode/blob/v0.2.4/docs/dashboard.md)
+[See both VS Code themes and the mobile and desktop reports](https://github.com/akira69/ponytail-vscode/blob/v0.2.5/docs/dashboard.md)
 
 ### Track a shortcut in Debt
 
@@ -61,7 +61,7 @@ Sessions reads a JSON Lines file (`.jsonl`) that VS Code writes using OpenTeleme
 
 1. Check your organization’s telemetry policy and existing configuration. For Agent Host sessions, search **User Settings** for **Agent Host OTel** and use the settings below. For extension-hosted or older Local sessions, see the `github.copilot.chat.otel.*` settings in the [VS Code OpenTelemetry guide](https://code.visualstudio.com/docs/agents/guides/monitoring-agents).
 2. Start a new Copilot conversation and let a response finish.
-3. Click **Ponytail → Sessions** and select the file. Ponytail checks it every three seconds while the report panel is open. **Change usage file** switches files. Closing the panel clears the selection.
+3. Click **Ponytail → Sessions**. Ponytail opens a single configured local JSONL file automatically. It checks the enabled file exporters in User Settings and ignores paths set by the workspace. If both exporters point to different files, choose one. If detection fails, browse for the file.
 
 | Agent Host user setting | Value |
 | --- | --- |
@@ -70,9 +70,17 @@ Sessions reads a JSON Lines file (`.jsonl`) that VS Code writes using OpenTeleme
 | `chat.agentHost.otel.outfile` | A private absolute path ending in `.jsonl` outside your repository |
 | `chat.agentHost.otel.captureContent` | `false` |
 
-**Remote SSH** — Select the file where the Copilot runtime writes it. If the runtime runs remotely, use the remote file picker. Ponytail reads one file through VS Code’s filesystem and does not combine usage from multiple machines.
+**Current project** shows only calls that Copilot links to the open Git repository. In a multi-root workspace, Ponytail uses the first folder. It reads `origin` or the only remote from VS Code’s Git extension. SSH and HTTPS addresses for the same GitHub repository match. Clones, worktrees and branches with that remote count together. A trace is a group of related events. Traces with missing or conflicting repository details stay out of project totals.
 
-**Empty report?** Confirm that your selected file contains completed chat calls with both token counts. Clear the search and select **All** to check older sessions. A line still being written may briefly appear as skipped. If a read fails, Sessions keeps the last successful snapshot. Rotate the file before it exceeds 32 MiB or 10,000 sessions.
+**All projects** shows the whole selected file. With no folder open, Sessions starts in this view. **Change usage file** keeps your current scope. Closing the panel clears both choices.
+
+**No Git remote found?** VS Code may still be opening the repository, Git may be disabled in Restricted Mode, or the folder may have no remote. Ponytail pauses file reads for **Current project** until it can identify the repository. Choose **All projects** to read the file without filtering by repository.
+
+While the panel is open, Ponytail checks for changes every three seconds. Changing the Git remote updates project totals even if the file stays the same. If the remote changes while you save an export, review the refreshed report and export again.
+
+**Remote SSH** asks you to confirm the configured path or browse for the file where Copilot runs. Ponytail reads one file through VS Code’s filesystem and keeps the remote connection attached to that selection.
+
+**Empty report?** Try **All projects** to check for calls without repository details. Confirm that the file contains completed chat calls with both token counts. Clear the search and select **All** to check older sessions. A line still being written may briefly appear as skipped. If a read fails, Sessions keeps the last successful snapshot only for the same project. Rotate the file before it exceeds 32 MiB or 10,000 sessions.
 
 ### Read the totals
 
@@ -86,7 +94,7 @@ Sessions reads a JSON Lines file (`.jsonl`) that VS Code writes using OpenTeleme
 
 **Export HTML** saves the active report. **Export dashboard** appears once you open Debt and Sessions in the same panel. It saves all three views, using the last completed Debt scan and the current Sessions snapshot. Refresh Debt after saving changes.
 
-**Filters do not remove data from an export.** Both options save all entries in the included reports. Review filenames, comments, model names and usage before sharing. Sessions uses generic names and omits raw identifiers, prompts and responses. Keep the original JSONL file private.
+**Sessions exports respect the project scope.** Exporting from **All projects** includes the whole file’s usage. Model, date and search filters only change the display. Review filenames, comments, model names and usage before sharing. Sessions uses generic names and omits raw identifiers, prompts and responses. Keep the original JSONL file private.
 
 Open the HTML in a browser to explore it offline. Live updates and source navigation require VS Code.
 
@@ -112,7 +120,7 @@ The hook requires Node.js on PATH and plugin hooks enabled in a trusted Copilot 
 
 ## Updates and attribution
 
-[akira69](https://github.com/akira69/ponytail-vscode) maintains this independent community integration under publisher `Finch13`. The original approach, prompts, skills and artwork come from [DietrichGebert’s Ponytail](https://github.com/DietrichGebert/ponytail). Extension 0.2.4 bundles upstream [Ponytail 5.4.0](https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0).
+[akira69](https://github.com/akira69/ponytail-vscode) maintains this independent community integration under publisher `Finch13`. The original approach, prompts, skills and artwork come from [DietrichGebert’s Ponytail](https://github.com/DietrichGebert/ponytail). Extension 0.2.5 bundles upstream [Ponytail 5.4.0](https://github.com/DietrichGebert/ponytail/releases/tag/v5.4.0).
 
 A daily workflow proposes upstream releases for review. Installed extensions use bundled guidance. Marketplace installations can use VS Code auto-update. To upgrade a GitHub installation, install the new VSIX. The optional plugin updates separately.
 

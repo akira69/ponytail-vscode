@@ -5,7 +5,7 @@ import { boardHtml, type Task } from '../upstream/hooks/band/board';
 import type { Ledger } from './debt';
 
 export type Report = { kind: 'gain' } | { kind: 'debt'; workspace: string; ledger: Ledger } |
-  { kind: 'board'; tasks: Task[]; now: number; skipped: number };
+  { kind: 'board'; tasks: Task[]; now: number; skipped: number; scope: 'all' | 'project' | 'unavailable' };
 
 // Keep the numbers tied to the checked-in scoreboard. Stop on an upstream format change.
 export function benchmark(source: string) {
@@ -73,7 +73,9 @@ function copilotBoard(report: Dashboard['board'], embedded: boolean) {
   }
   function sourceNote(data) {
     document.querySelector('.foot-text').lastChild.textContent = dayKey(data.now)
-    byId('pt-source').textContent = 'VS Code Copilot · ${embedded ? 'Auto-refresh' : 'Snapshot'} · ' +
+    const scope = data.scope === 'unavailable' ? 'Current project · No Git remote found' :
+      data.scope === 'project' ? 'Current project' : 'All projects'
+    byId('pt-source').textContent = scope + ' · VS Code Copilot · ${embedded ? 'Auto-refresh' : 'Snapshot'} · ' +
       new Date(data.now).toLocaleString() + (data.skipped ? ' · Skipped records: ' + data.skipped : '') +
       (data.tasks.some(t => t.cost === null) ? ' · Credits unavailable for some or all sessions' : '')
   }
@@ -123,12 +125,15 @@ function copilotBoard(report: Dashboard['board'], embedded: boolean) {
     .replace('>Projects<', '>Models<').replaceAll('All projects', 'All models')
     .replace("plural(projects.length, 'project')", "plural(projects.length, 'model')")
     .replace('Turns</th>', 'Calls</th>')
-    .replace('No sessions yet. The band records a session after its first turn.', 'Waiting for completed Copilot chat calls with token usage.')
+    .replace('No sessions yet. The band records a session after its first turn.',
+      report.scope === 'unavailable' ? 'No Git remote identified for the open folder.' :
+      report.scope === 'project' ? 'No completed calls matched this repository. Copilot may have omitted repository details.' :
+      'Waiting for completed Copilot chat calls with token usage.')
     .replace('  render()\n})()', () => '  ' + note + '\n})()')
     .replace(emptyData, () => JSON.stringify(report).replace(/</g, '\\u003c'));
 }
 
-export function reportHtml(root: string, report: Report | Dashboard, embedded: boolean, canCombine = false) {
+export function reportHtml(root: string, report: Report | Dashboard, embedded: boolean, canCombine = false, hasFolder = false) {
   const read = (file: string) => readFileSync(join(root, file), 'utf8');
   const combined = report.kind === 'dashboard';
   const sessions = combined ? report.board : report.kind === 'board' ? report : undefined;
@@ -154,6 +159,7 @@ export function reportHtml(root: string, report: Report | Dashboard, embedded: b
     <div class="side-label pt-label">${embedded || combined ? 'Reports' : 'Offline report'}</div><nav aria-label="Reports" class="pt-nav">${nav}</nav>
     ${embedded ? `<div class="pt-actions">
       ${current === 'debt' ? action('refresh', 'Refresh', 'M20 4v6h-6M20 10a8 8 0 1 0-.7 6') : ''}
+      ${sessions && hasFolder ? action('scope', sessions.scope === 'all' ? 'Current project' : 'All projects', 'M3 5h7l2 2h9v12H3z') : ''}
       ${current === 'board' ? action('choose', 'Change usage file', 'M3 18V5h6l2 2h9v4M3 19h15l4-8H7z') : ''}
       ${action('export', 'Export HTML', 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')}
       ${canCombine ? action('dashboard', 'Export dashboard', 'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5') : ''}</div>` : ''}`;

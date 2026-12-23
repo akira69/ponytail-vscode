@@ -17,7 +17,7 @@ Slash-skill invocations and chat messages do not change the extension's saved mo
 
 Use the bottom Ponytail menu or **Ponytail: Modes and Reports**. Gain compares published benchmark results. Debt scans saved files in the first folder for marked shortcuts. Filter by file or missing trigger, open the source, and refresh after edits. Opening a report leaves the saved mode unchanged.
 
-**Sessions** reads the VS Code Copilot OpenTelemetry JSONL file you select. If allowed, choose the file exporter in Agent Host OTel settings, keep content capture off, and use a private path outside your repository. Start a new chat, then select the file in Sessions. Ponytail checks for changes every three seconds while the panel is open. It leaves your settings alone.
+**Sessions** detects the VS Code Copilot OpenTelemetry JSONL file from User Settings. If allowed, choose the file exporter in Agent Host OTel settings, keep content capture off, and use a private path outside your repository. Start a new chat, then open Sessions. The open folder’s Git remote determines which calls appear. Choose **All projects** to include calls without repository details or **Change usage file** to browse. Ponytail checks for changes every three seconds while the panel is open. It leaves your settings alone.
 
 **Export HTML** saves all entries in the selected report, even when filtered. **Export dashboard** saves all three reports after you open Debt and Sessions in one panel. Review comments, filenames and usage before sharing. These offline snapshots do not refresh.
 

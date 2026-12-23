@@ -45,7 +45,7 @@ npm exec -- vsce ls
 Keep `upstream/hooks/band/board.ts` and `logo.ts` unchanged between reviewed pin updates. The upstream update workflow and checksum tests cover both.
 
 - `src/copilot.ts` follows parent records to the closest conversation even when agents finish out of order. It passes absolute timestamps to the dashboard. The upstream task fields map project to model, turns to calls, agent minutes to summed model-call durations and cost to optional AI credits.
-- `src/reports.ts` checks the selected URI every three seconds. It rereads a changed file and skips a redraw when the sessions and skipped count are unchanged.
+- `src/reports.ts` reads the two Copilot file exporters from user settings and gets the open folder’s remote from the VS Code Git extension. It checks the selected URI every three seconds. `src/copilot.ts` matches traces using `github.copilot.git.repository` or the legacy `copilot_chat.repo.remote_url` before grouping calls. Test mixed repositories, missing remote details and **All projects** when changing the reader.
 - `src/page.ts` adapts the pinned template before inserting data. It builds calendar days in the viewer’s time zone and displays 100 table rows at a time. Search, totals and exports operate on the full dataset within their respective scopes.
 - `test/dashboard.test.cjs` checks the rendered report across both daylight saving changes, time zones, empty results, search, pagination and live refresh. When changing the pin, also check credit labels, the share card and both exports.
 
