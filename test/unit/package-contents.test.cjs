@@ -156,15 +156,25 @@ test('upstream updater opens a review PR without publishing or merging', () => {
   assert.match(actions, /git apply[^\n]*--include=UPSTREAM-README\.md/);
 });
 
-test('Marketplace publishing requires an explicit manual request and a verified VSIX', () => {
+test('Marketplace publishing requires a verified VSIX on a stable release or explicit manual request', () => {
   const workflow = YAML.parse(read('.github/workflows/publish.yml'));
-  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
+  const signal = YAML.parse(read('.github/workflows/marketplace-release.yml'));
+  assert.deepEqual(signal.on, { release: { types: ['published'] } });
+  assert.deepEqual(signal.permissions, {});
+  assert.match(signal.jobs.stable.if, /!github.event.release.prerelease/);
+  assert.deepEqual(workflow.on.workflow_run, { workflows: [signal.name], types: ['completed'] });
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_run', 'workflow_dispatch']);
   const { publish } = workflow.on.workflow_dispatch.inputs;
   assert.equal(publish.type, 'boolean');
   assert.equal(publish.default, false);
 
   const { release } = workflow.jobs;
-  assert.equal(release.if, "github.repository == 'akira69/ponytail-vscode' && github.ref == 'refs/heads/main'");
+  assert.ok(release.if.includes("github.repository == 'akira69/ponytail-vscode' && github.ref == 'refs/heads/main'"));
+  assert.ok(release.if.includes("github.event.workflow_run.conclusion == 'success'"));
+  assert.ok(release.if.includes("github.event.workflow_run.event == 'release'"));
+  const guard = release.steps.find(({ run }) => run?.includes('merge-base')).run;
+  assert.ok(guard.includes('test "$RUN_SHA" = "$commit"'));
+  assert.ok(guard.includes('.draft == false and .prerelease == false'));
   assert.equal(release.environment, 'marketplace');
   assert.deepEqual(release.permissions, { contents: 'read', 'id-token': 'write' });
   assert.match(release.env.VSIX_SHA256, /^[a-f0-9]{64}$/);
@@ -179,7 +189,7 @@ test('Marketplace publishing requires an explicit manual request and a verified 
   const submissions = steps.filter(({ run }) => run?.includes('vsce publish'));
   assert.equal(submissions.length, 1);
   assert.ok(verify >= 0 && verify < steps.indexOf(submissions[0]));
-  assert.equal(submissions[0].if, 'inputs.publish');
+  assert.equal(submissions[0].if, "github.event_name == 'workflow_run' || inputs.publish");
   assert.equal(submissions[0].run, 'node_modules/.bin/vsce publish --oidc --packagePath release.vsix');
 });
 
