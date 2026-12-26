@@ -58,14 +58,12 @@ For a manual smoke test, open a disposable folder with both shortcut formats. Sw
 3. For a GitHub release, tag the tested merge commit. Attach the VSIX, a combined HTML demo and `SHA256SUMS`. Download the published assets to a fresh folder and run `sha256sum -c SHA256SUMS`. The expanded 0.2.3 demo has its own checksum. Run `sha256sum -c ponytail-dashboard-90-days.html.sha256` alongside the HTML file. Check the public links in a signed-out browser.
 4. Marketplace publication and the Agent Plugin have separate distribution paths. Verify live Copilot guidance and delegation in a supported profile before Marketplace publication. Publishing to the Marketplace requires access to publisher `Finch13`. CI and the upstream updater do not publish releases.
 
-### Manual Marketplace publishing
+### Marketplace publishing
 
-Use [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing) to submit the tested GitHub release directly from Actions. The workflow starts only on a manual dispatch. A push, merge or release never starts it.
-
-1. Under [Publisher management](https://marketplace.visualstudio.com/manage), open **Finch13 → Trusted Publishing → Create**. Set the owner to `akira69`, repository to `ponytail-vscode`, workflow to `publish.yml` and environment to `marketplace`. The GitHub environment allows deployments from the `main` branch only.
-2. For each new release, review the version and SHA-256 of the tested original VSIX. Pin both in `.github/workflows/publish.yml` through a reviewed change. The job downloads the named release asset, checks the digest, publisher, extension ID and version, then generates its manifest.
-3. Open [Publish VS Code Marketplace](https://github.com/akira69/ponytail-vscode/actions/workflows/publish.yml) and select **Run workflow** on `main`. Leave the checkbox clear for verification only. Check it to submit the verified file to Microsoft. Only the submission step requests a Marketplace credential.
-4. Check the run and the [public version history](https://marketplace.visualstudio.com/items?itemName=Finch13.ponytail-dietrichgebert-sync&ssr=false#version-history). If validation is pending, wait for the result before retrying.
+1. Keep the Finch13 [Trusted Publishing policy](https://marketplace.visualstudio.com/manage) bound to owner `akira69`, repository `ponytail-vscode`, workflow `publish.yml` and environment `marketplace`. Keep the environment restricted to `main`.
+2. After testing the final VSIX, pin its version and SHA-256 in `.github/workflows/publish.yml` through a reviewed change. Tag a commit on main as `vX.Y.Z`. Create a draft GitHub release and attach the tested `ponytail-dietrichgebert-sync-X.Y.Z.vsix`, demo and checksums **before publishing**.
+3. Publishing a stable GitHub release starts **Stable VSIX release**. Its unprivileged tag job checks the attachment. **Publish VS Code Marketplace** then runs from main and verifies the triggering commit, release status, package identity and pinned digest before submitting the original file with OIDC. Ordinary pushes, prereleases and upstream update proposals do not publish.
+4. Inspect [Actions](https://github.com/akira69/ponytail-vscode/actions/workflows/publish.yml) and [Marketplace version history](https://marketplace.visualstudio.com/items?itemName=Finch13.ponytail-dietrichgebert-sync&ssr=false#version-history). For an existing release, **Run workflow** on main verifies only by default. Check **Publish** only to recover a missed submission after confirming that version is neither live nor pending. Never replace a released binary.
 
 ## Maintainers
 

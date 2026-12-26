@@ -1,6 +1,9 @@
 name: Publish VS Code Marketplace
 
 on:
+  workflow_run:
+    workflows: [Stable VSIX release]
+    types: [completed]
   workflow_dispatch:
     inputs:
       publish:
@@ -16,7 +19,12 @@ concurrency:
 
 jobs:
   release:
-    if: github.repository == 'akira69/ponytail-vscode' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'akira69/ponytail-vscode' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.event == 'release' &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: marketplace
@@ -26,27 +34,43 @@ jobs:
     env:
       VERSION: '0.2.5'
       VSIX_SHA256: 6ee84deb787bf6fcc0f6564d8ed6f8da212595281e3f976dfd76e5e8fe9e9a7f
+      EXTENSION: ponytail-dietrichgebert-sync
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Match the stable release to a reviewed commit on main
+        env:
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          jq -e --arg version "$VERSION" --arg name "$EXTENSION" \
+            '.publisher == "Finch13" and .name == $name and .version == $version' package.json
+          commit=$(git rev-parse --verify "refs/tags/v$VERSION^{commit}")
+          git merge-base --is-ancestor "$commit" HEAD
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            test "$RUN_SHA" = "$commit"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" | \
+            jq -e --arg tag "v$VERSION" '.tag_name == $tag and .draft == false and .prerelease == false'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
+          package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      # The vsce-sign postinstall sets up the platform executable used by generate-manifest.
       - run: npm rebuild @vscode/vsce-sign
       - name: Verify the original GitHub release package
-        shell: bash
         run: |
           set -euo pipefail
-          asset="ponytail-dietrichgebert-sync-$VERSION.vsix"
+          asset="$EXTENSION-$VERSION.vsix"
           curl --fail --silent --show-error --location --retry 3 \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$asset" -o release.vsix
           echo "$VSIX_SHA256  release.vsix" | sha256sum --check --strict
-          unzip -p release.vsix extension/package.json | jq -e --arg version "$VERSION" \
-            '.publisher == "Finch13" and .name == "ponytail-dietrichgebert-sync" and .version == $version'
+          unzip -p release.vsix extension/package.json | jq -e --arg version "$VERSION" --arg name "$EXTENSION" \
+            '.publisher == "Finch13" and .name == $name and .version == $version'
           node_modules/.bin/vsce generate-manifest --packagePath release.vsix --out release.manifest
       - name: Publish the verified VSIX with Marketplace Trusted Publishing
-        if: inputs.publish
+        if: github.event_name == 'workflow_run' || inputs.publish
         run: node_modules/.bin/vsce publish --oidc --packagePath release.vsix
