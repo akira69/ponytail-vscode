@@ -57,7 +57,7 @@ jobs:
             jq -e --arg tag "v$VERSION" '.tag_name == $tag and .draft == false and .prerelease == false'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: '22'
+          node-version: '24'
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm rebuild @vscode/vsce-sign
