@@ -22,7 +22,7 @@ If the updater fails, GitHub Actions opens an **Upstream update failed** issue w
 
 ## Development
 
-Requirements: Node.js 22 and npm. From the repository root:
+Use Node.js 24 and npm for development. The VS Code test runner requires Node.js 24.5 or later. Run these commands from the repository root.
 
 ```sh
 npm ci
